@@ -92,27 +92,27 @@ fun SignUpScreen(
     fun validate(): Boolean {
         var ok = true
         nameError = when {
-            name.isBlank() -> "Full name is required"; also { ok = false }
-            name.trim().length < 2 -> "Name must be at least 2 characters"; also { ok = false }
+            name.isBlank() -> { ok = false; "Full name is required" }
+            name.trim().length < 2 -> { ok = false; "Name must be at least 2 characters" }
             else -> ""
         }
         dobError = when {
-            dob.isBlank() -> "Date of birth is required"; also { ok = false }
+            dob.isBlank() -> { ok = false; "Date of birth is required" }
             else -> ""
         }
         aadharError = when {
-            aadhar.isBlank() -> "Aadhar number is required"; also { ok = false }
-            aadhar.length != 12 -> "Aadhar must be 12 digits"; also { ok = false }
+            aadhar.isBlank() -> { ok = false; "Aadhar number is required" }
+            aadhar.length != 12 -> { ok = false; "Aadhar must be 12 digits" }
             else -> ""
         }
         panError = when {
-            pan.isBlank() -> "PAN number is required"; also { ok = false }
-            !PAN_REGEX.matches(pan) -> "Enter valid PAN (e.g. ABCDE1234F)"; also { ok = false }
+            pan.isBlank() -> { ok = false; "PAN number is required" }
+            !PAN_REGEX.matches(pan) -> { ok = false; "Enter valid PAN (e.g. ABCDE1234F)" }
             else -> ""
         }
         addressError = when {
-            address.isBlank() -> "Address is required"; also { ok = false }
-            address.trim().length < 10 -> "Please enter a complete address"; also { ok = false }
+            address.isBlank() -> { ok = false; "Address is required" }
+            address.trim().length < 10 -> { ok = false; "Please enter a complete address" }
             else -> ""
         }
         return ok
