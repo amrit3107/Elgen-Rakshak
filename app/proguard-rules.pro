@@ -1,0 +1,3 @@
+-keep class com.elgen.rakshak.** { *; }
+-keepattributes *Annotation*
+-keepattributes SourceFile,LineNumberTable

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brown_primary">#6D4C41</color>
+    <color name="amber_secondary">#FF8F00</color>
+    <color name="cream_background">#FFF8F0</color>
+    <color name="points_green">#2E7D32</color>
+</resources>
