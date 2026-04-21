@@ -84,14 +84,26 @@ class AuthViewModel @Inject constructor(
         }
     }
 
-    fun signUp(name: String, phone: String, onSuccess: () -> Unit) {
+    fun signUp(
+        name: String,
+        phone: String,
+        dob: String,
+        aadhar: String,
+        pan: String,
+        address: String,
+        onSuccess: () -> Unit
+    ) {
         viewModelScope.launch {
             _authState.value = _authState.value.copy(isLoading = true, error = null)
             delay(1500)
             userPreferences.saveLoginSession(
                 userId = "user_$phone",
                 name = name,
-                phone = phone
+                phone = phone,
+                dob = dob,
+                aadhar = aadhar,
+                pan = pan,
+                address = address
             )
             _isLoggedIn.value = true
             _authState.value = _authState.value.copy(isLoading = false)
