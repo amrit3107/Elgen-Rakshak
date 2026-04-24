@@ -11,14 +11,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.material3.pulltorefresh.PullToRefreshContainer
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -30,15 +26,8 @@ import com.elgen.rakshak.ui.theme.*
 @Composable
 fun ScanHistoryScreen(viewModel: ScanHistoryViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsState()
-    val pullRefreshState = rememberPullToRefreshState()
+    var isRefreshing by remember { mutableStateOf(false) }
     var selectedScan by remember { mutableStateOf<ScanRecord?>(null) }
-
-    if (pullRefreshState.isRefreshing) {
-        LaunchedEffect(Unit) {
-            viewModel.refresh()
-            pullRefreshState.endRefresh()
-        }
-    }
 
     Scaffold(
         topBar = {
@@ -49,11 +38,16 @@ fun ScanHistoryScreen(viewModel: ScanHistoryViewModel = hiltViewModel()) {
         },
         containerColor = ElgenBackground,
     ) { padding ->
-        Box(
+        PullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = {
+                isRefreshing = true
+                viewModel.refresh()
+                isRefreshing = false
+            },
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .nestedScroll(pullRefreshState.nestedScrollConnection),
+                .padding(padding),
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -115,12 +109,6 @@ fun ScanHistoryScreen(viewModel: ScanHistoryViewModel = hiltViewModel()) {
                 }
             }
 
-            PullToRefreshContainer(
-                state = pullRefreshState,
-                modifier = Modifier.align(Alignment.TopCenter),
-                containerColor = ElgenNavy,
-                contentColor = Color.White,
-            )
         }
     }
 
