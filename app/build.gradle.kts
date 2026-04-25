@@ -22,6 +22,7 @@ android {
     buildTypes {
         debug {
             buildConfigField("String", "BASE_URL", "\"https://api.elgen.in/v1/\"")
+            buildConfigField("Boolean", "USE_MOCK_API", "true")
         }
         release {
             isMinifyEnabled = true
@@ -31,6 +32,7 @@ android {
                 "proguard-rules.pro"
             )
             buildConfigField("String", "BASE_URL", "\"https://api.elgen.in/v1/\"")
+            buildConfigField("Boolean", "USE_MOCK_API", "false")
         }
     }
 
