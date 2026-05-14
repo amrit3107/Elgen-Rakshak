@@ -34,8 +34,8 @@ fun LoginScreen(
     val uiState by viewModel.uiState.collectAsState()
     val focusManager = LocalFocusManager.current
 
-    LaunchedEffect(uiState.otpSessionId) {
-        if (uiState.otpSessionId.isNotBlank()) {
+    LaunchedEffect(uiState.otpSent) {
+        if (uiState.otpSent) {
             onNavigateToOtp(uiState.mobile)
         }
     }
@@ -150,7 +150,7 @@ fun LoginScreen(
                         },
                         isError = uiState.mobileError != null,
                         keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Phone,
+                            keyboardType = KeyboardType.Number,
                             imeAction = ImeAction.Done,
                         ),
                         keyboardActions = KeyboardActions(
@@ -163,10 +163,13 @@ fun LoginScreen(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
                         colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = ElgenOnBackground,
+                            unfocusedTextColor = ElgenOnBackground,
                             focusedBorderColor = ElgenNavy,
                             unfocusedBorderColor = ElgenOutline,
                             errorBorderColor = ElgenError,
                             focusedLabelColor = ElgenNavy,
+                            cursorColor = ElgenNavy,
                         ),
                     )
                     if (uiState.mobileError != null) {

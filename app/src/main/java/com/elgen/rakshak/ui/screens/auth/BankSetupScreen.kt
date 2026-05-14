@@ -123,7 +123,7 @@ fun BankSetupScreen(
                     singleLine = true,
                     visualTransformation = if (showAccountNumber) VisualTransformation.None else PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.NumberPassword,
+                        keyboardType = KeyboardType.Number,
                         imeAction = ImeAction.Next,
                     ),
                     trailingIcon = {
@@ -154,7 +154,7 @@ fun BankSetupScreen(
                     singleLine = true,
                     visualTransformation = if (showConfirmAccountNumber) VisualTransformation.None else PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.NumberPassword,
+                        keyboardType = KeyboardType.Number,
                         imeAction = ImeAction.Next,
                     ),
                     trailingIcon = {
