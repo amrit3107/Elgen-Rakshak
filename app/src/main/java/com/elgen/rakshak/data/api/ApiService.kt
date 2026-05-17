@@ -6,19 +6,24 @@ import retrofit2.http.*
 
 interface ApiService {
 
-    // Auth
+    // ── Auth ──────────────────────────────────────────────────────────────────
+
     @POST("auth/otp/send")
     suspend fun sendOtp(@Body request: SendOtpRequest): Response<ApiResponse<SendOtpResponse>>
 
     @POST("auth/otp/verify")
     suspend fun verifyOtp(@Body request: VerifyOtpRequest): Response<ApiResponse<VerifyOtpResponse>>
 
-    // Registration
+    @POST("auth/refresh")
+    suspend fun refreshToken(@Body request: RefreshTokenRequest): Response<ApiResponse<TokenResponse>>
+
+    // ── Carpenters ────────────────────────────────────────────────────────────
+
     @POST("carpenters/register")
     suspend fun registerCarpenter(
         @Header("Authorization") token: String,
         @Body request: RegisterCarpenterRequest,
-    ): Response<ApiResponse<CarpenterProfile>>
+    ): Response<ApiResponse<RegisterResponse>>
 
     @GET("carpenters/me")
     suspend fun getProfile(
@@ -31,14 +36,21 @@ interface ApiService {
         @Body request: RegisterCarpenterRequest,
     ): Response<ApiResponse<CarpenterProfile>>
 
-    // Bank Account
+    // ── Bank Account ──────────────────────────────────────────────────────────
+
     @POST("bank-accounts")
     suspend fun submitBankAccount(
         @Header("Authorization") token: String,
         @Body request: BankAccountRequest,
     ): Response<ApiResponse<BankAccount>>
 
-    // QR Scan
+    @GET("bank-accounts/me")
+    suspend fun getBankAccount(
+        @Header("Authorization") token: String,
+    ): Response<ApiResponse<BankAccount>>
+
+    // ── QR Scan ───────────────────────────────────────────────────────────────
+
     @POST("qr/scan")
     suspend fun scanQr(
         @Header("Authorization") token: String,
@@ -48,20 +60,25 @@ interface ApiService {
     @GET("scans")
     suspend fun getScanHistory(
         @Header("Authorization") token: String,
-        @Query("from") from: String? = null,
-        @Query("to") to: String? = null,
         @Query("page") page: Int = 1,
+        @Query("limit") limit: Int = 20,
+        @Query("fromDate") fromDate: String? = null,
+        @Query("toDate") toDate: String? = null,
     ): Response<ApiResponse<PaginatedResponse<ScanRecord>>>
 
-    // Wallet
+    // ── Wallet ────────────────────────────────────────────────────────────────
+
     @GET("wallet")
     suspend fun getWallet(
         @Header("Authorization") token: String,
-        @Query("from") from: String? = null,
-        @Query("to") to: String? = null,
+        @Query("page") page: Int = 1,
+        @Query("limit") limit: Int = 20,
+        @Query("fromDate") fromDate: String? = null,
+        @Query("toDate") toDate: String? = null,
     ): Response<ApiResponse<WalletSummary>>
 
-    // Reimbursement
+    // ── Reimbursement ─────────────────────────────────────────────────────────
+
     @POST("reimbursements")
     suspend fun raiseReimbursement(
         @Header("Authorization") token: String,
@@ -71,19 +88,95 @@ interface ApiService {
     @GET("reimbursements")
     suspend fun getReimbursements(
         @Header("Authorization") token: String,
-        @Query("from") from: String? = null,
-        @Query("to") to: String? = null,
-    ): Response<ApiResponse<List<Reimbursement>>>
+        @Query("page") page: Int = 1,
+        @Query("limit") limit: Int = 20,
+        @Query("status") status: String? = null,
+        @Query("fromDate") fromDate: String? = null,
+        @Query("toDate") toDate: String? = null,
+    ): Response<ApiResponse<PaginatedResponse<Reimbursement>>>
 
-    // CMS
-    @GET("banners")
-    suspend fun getBanners(
+    // ── Notifications ─────────────────────────────────────────────────────────
+
+    @GET("notifications")
+    suspend fun getNotifications(
         @Header("Authorization") token: String,
-    ): Response<ApiResponse<List<Banner>>>
+        @Query("page") page: Int = 1,
+        @Query("limit") limit: Int = 20,
+        @Query("unreadOnly") unreadOnly: Boolean? = null,
+    ): Response<ApiResponse<PaginatedResponse<Notification>>>
 
-    // Home Stats
+    @PATCH("notifications/{id}/read")
+    suspend fun markNotificationRead(
+        @Header("Authorization") token: String,
+        @Path("id") id: String,
+    ): Response<ApiResponse<Notification>>
+
+    // ── CMS ───────────────────────────────────────────────────────────────────
+
+    @GET("banners")
+    suspend fun getBanners(): Response<ApiResponse<List<Banner>>>
+
+    // ── Home Stats ────────────────────────────────────────────────────────────
+
     @GET("carpenters/me/stats")
     suspend fun getHomeStats(
         @Header("Authorization") token: String,
     ): Response<ApiResponse<HomeStats>>
+
+    // ── Admin Auth ────────────────────────────────────────────────────────────
+
+    @POST("admin/auth/login")
+    suspend fun adminLogin(
+        @Body request: AdminLoginRequest,
+    ): Response<ApiResponse<AdminLoginResponse>>
+
+    // ── Admin Dashboard ───────────────────────────────────────────────────────
+
+    @GET("admin/dashboard")
+    suspend fun getAdminDashboard(
+        @Header("Authorization") token: String,
+    ): Response<ApiResponse<AdminDashboard>>
+
+    @GET("admin/profile")
+    suspend fun getAdminProfile(
+        @Header("Authorization") token: String,
+    ): Response<ApiResponse<AdminProfile>>
+
+    // ── Admin Change Requests ─────────────────────────────────────────────────
+
+    @GET("admin/change-requests")
+    suspend fun getChangeRequests(
+        @Header("Authorization") token: String,
+        @Query("page") page: Int = 1,
+        @Query("limit") limit: Int = 20,
+        @Query("status") status: String? = null,
+        @Query("type") type: String? = null,
+    ): Response<ApiResponse<PaginatedResponse<AdminChangeRequest>>>
+
+    @PATCH("admin/change-requests/{id}")
+    suspend fun actionChangeRequest(
+        @Header("Authorization") token: String,
+        @Path("id") id: String,
+        @Body request: ChangeRequestActionRequest,
+    ): Response<ApiResponse<AdminChangeRequest>>
+
+    // ── Admin Reimbursements ──────────────────────────────────────────────────
+
+    @GET("admin/reimbursements")
+    suspend fun getAdminReimbursements(
+        @Header("Authorization") token: String,
+        @Query("page") page: Int = 1,
+        @Query("limit") limit: Int = 20,
+        @Query("status") status: String? = null,
+        @Query("fromDate") fromDate: String? = null,
+        @Query("toDate") toDate: String? = null,
+        @Query("search") search: String? = null,
+    ): Response<ApiResponse<PaginatedResponse<AdminReimbursementItem>>>
+
+    @PATCH("admin/reimbursements/{id}")
+    suspend fun actionAdminReimbursement(
+        @Header("Authorization") token: String,
+        @Path("id") id: String,
+        @Body request: AdminReimbursementActionRequest,
+    ): Response<ApiResponse<AdminReimbursementItem>>
 }

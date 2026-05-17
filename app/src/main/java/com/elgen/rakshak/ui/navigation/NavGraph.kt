@@ -1,10 +1,14 @@
 package com.elgen.rakshak.ui.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import com.elgen.rakshak.ui.screens.admin.AdminAuthViewModel
+import com.elgen.rakshak.ui.screens.admin.AdminMainScreen
+import com.elgen.rakshak.ui.screens.auth.AdminLoginScreen
 import com.elgen.rakshak.ui.screens.auth.AuthViewModel
 import com.elgen.rakshak.ui.screens.auth.BankSetupScreen
 import com.elgen.rakshak.ui.screens.auth.LoginScreen
@@ -40,18 +44,49 @@ fun ElgenNavGraph(navController: NavHostController) {
         }
 
         composable(Screen.Login.route) {
+            // Root AuthViewModel — OTP and Register screens share this same instance
             val viewModel: AuthViewModel = hiltViewModel()
             LoginScreen(
                 viewModel = viewModel,
                 onNavigateToOtp = { mobile ->
                     navController.navigate("${Screen.OtpVerify.route}?mobile=$mobile")
                 },
+                onNavigateToAdminLogin = {
+                    navController.navigate(Screen.AdminLogin.route)
+                },
+            )
+        }
+
+        composable(Screen.AdminLogin.route) {
+            val viewModel: AdminAuthViewModel = hiltViewModel()
+            AdminLoginScreen(
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() },
+                onLoginSuccess = {
+                    navController.navigate(Screen.AdminMain.route) {
+                        popUpTo(Screen.Login.route)
+                    }
+                },
+            )
+        }
+
+        composable(Screen.AdminMain.route) {
+            AdminMainScreen(
+                onLogout = {
+                    navController.navigate(Screen.Login.route) {
+                        popUpTo(Screen.AdminMain.route) { inclusive = true }
+                    }
+                },
             )
         }
 
         composable("${Screen.OtpVerify.route}?mobile={mobile}") { backStack ->
             val mobile = backStack.arguments?.getString("mobile") ?: ""
-            val viewModel: AuthViewModel = hiltViewModel()
+            // Scope to Login entry so mobile/otpSent state is already populated
+            val loginEntry = remember(backStack) {
+                navController.getBackStackEntry(Screen.Login.route)
+            }
+            val viewModel: AuthViewModel = hiltViewModel(loginEntry)
             OtpVerificationScreen(
                 mobile = mobile,
                 viewModel = viewModel,
@@ -74,8 +109,12 @@ fun ElgenNavGraph(navController: NavHostController) {
             )
         }
 
-        composable(Screen.Register.route) {
-            val viewModel: AuthViewModel = hiltViewModel()
+        composable(Screen.Register.route) { backStack ->
+            // Same ViewModel instance as Login/OTP — mobile and form state are shared
+            val loginEntry = remember(backStack) {
+                navController.getBackStackEntry(Screen.Login.route)
+            }
+            val viewModel: AuthViewModel = hiltViewModel(loginEntry)
             RegistrationScreen(
                 viewModel = viewModel,
                 onNavigateToBankSetup = {
@@ -88,6 +127,7 @@ fun ElgenNavGraph(navController: NavHostController) {
         }
 
         composable(Screen.BankSetup.route) {
+            // Login entry is already popped at this point — fresh ViewModel is correct
             val viewModel: AuthViewModel = hiltViewModel()
             BankSetupScreen(
                 viewModel = viewModel,
@@ -103,6 +143,11 @@ fun ElgenNavGraph(navController: NavHostController) {
             MainScreen(
                 onLogout = {
                     navController.navigate(Screen.Login.route) {
+                        popUpTo(Screen.Main.route) { inclusive = true }
+                    }
+                },
+                onNavigateToBankSetup = {
+                    navController.navigate(Screen.BankSetup.route) {
                         popUpTo(Screen.Main.route) { inclusive = true }
                     }
                 },

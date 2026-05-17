@@ -14,19 +14,30 @@ class MockInterceptor : Interceptor {
         val method = request.method
 
         val body = when {
-            path.contains("auth/otp/send")        -> SEND_OTP
-            path.contains("auth/otp/verify")       -> VERIFY_OTP
-            path.contains("carpenters/register")   -> CARPENTER_PROFILE
-            path.contains("carpenters/me/stats")   -> HOME_STATS
-            path.contains("carpenters/me")         -> CARPENTER_PROFILE
-            path.contains("bank-accounts")         -> BANK_ACCOUNT
-            path.contains("qr/scan")               -> QR_SCAN
-            path.contains("/scans")                -> SCAN_HISTORY
-            path.contains("wallet")                -> WALLET
+            path.contains("admin/auth/login")                              -> ADMIN_LOGIN
+            path.contains("admin/dashboard")                               -> ADMIN_DASHBOARD
+            path.contains("admin/profile")                                 -> ADMIN_PROFILE
+            path.contains("admin/change-requests") && method == "PATCH"   -> CHANGE_REQUEST_ACTION
+            path.contains("admin/change-requests")                         -> CHANGE_REQUESTS_LIST
+            path.contains("admin/reimbursements") && method == "PATCH"     -> ADMIN_REIMB_ACTION
+            path.contains("admin/reimbursements")                          -> ADMIN_REIMB_LIST
+            path.contains("auth/otp/send")               -> SEND_OTP
+            path.contains("auth/otp/verify")             -> VERIFY_OTP
+            path.contains("auth/refresh")                -> REFRESH_TOKEN
+            path.contains("carpenters/register")         -> REGISTER_CARPENTER
+            path.contains("carpenters/me/stats")         -> HOME_STATS
+            path.contains("carpenters/me")               -> CARPENTER_PROFILE
+            path.contains("bank-accounts/me")            -> BANK_ACCOUNT
+            path.contains("bank-accounts")               -> BANK_ACCOUNT
+            path.contains("qr/scan")                     -> QR_SCAN
+            path.contains("/scans")                      -> SCAN_HISTORY
+            path.contains("wallet")                      -> WALLET
             path.contains("reimbursements") && method == "POST" -> CREATE_REIMBURSEMENT
-            path.contains("reimbursements")        -> REIMBURSEMENTS_LIST
-            path.contains("banners")               -> BANNERS
-            else                                   -> NOT_FOUND
+            path.contains("reimbursements")              -> REIMBURSEMENTS_LIST
+            path.contains("notifications") && method == "PATCH" -> MARK_NOTIFICATION_READ
+            path.contains("notifications")               -> NOTIFICATIONS_LIST
+            path.contains("banners")                     -> BANNERS
+            else                                         -> NOT_FOUND
         }
 
         return Response.Builder()
@@ -46,7 +57,7 @@ class MockInterceptor : Interceptor {
               "success": true,
               "data": {
                 "message": "OTP sent successfully",
-                "session_id": "mock-session-abc123"
+                "devOtp": "123456"
               },
               "message": null,
               "error": null
@@ -56,27 +67,34 @@ class MockInterceptor : Interceptor {
             {
               "success": true,
               "data": {
-                "token": "mock-bearer-token-xyz789",
-                "is_new_user": false,
+                "registrationRequired": false,
+                "otpToken": null,
                 "carpenter": {
-                  "id": "carp-001",
-                  "full_name": "Ramesh Kumar",
+                  "id": 1,
+                  "name": "Ramesh Kumar",
                   "mobile": "9876543210",
                   "email": "ramesh.kumar@example.com",
-                  "address_line1": "123 Woodworkers Lane",
-                  "address_line2": "Near Town Hall",
-                  "city": "Mumbai",
-                  "state": "Maharashtra",
-                  "pin_code": "400001",
-                  "status": "ACTIVE",
-                  "bank_account": {
-                    "id": "bank-001",
-                    "account_number_masked": "XXXX1234",
-                    "ifsc_code": "SBIN0001234",
-                    "account_holder_name": "Ramesh Kumar",
-                    "status": "VERIFIED"
-                  },
-                  "wallet_points": 1250
+                  "status": "ACTIVE"
+                },
+                "tokens": {
+                  "tokenType": "Bearer",
+                  "accessToken": "mock-access-token-xyz789",
+                  "refreshToken": "mock-refresh-token-abc123",
+                  "accessTokenExpiresIn": "1d",
+                  "refreshTokenExpiresIn": "7d"
+                }
+              },
+              "message": null,
+              "error": null
+            }"""
+
+        private const val REFRESH_TOKEN = """
+            {
+              "success": true,
+              "data": {
+                "tokens": {
+                  "accessToken": "mock-access-token-refreshed",
+                  "refreshToken": "mock-refresh-token-rotated"
                 }
               },
               "message": null,
@@ -88,23 +106,46 @@ class MockInterceptor : Interceptor {
               "success": true,
               "data": {
                 "id": "carp-001",
-                "full_name": "Ramesh Kumar",
+                "name": "Ramesh Kumar",
                 "mobile": "9876543210",
                 "email": "ramesh.kumar@example.com",
-                "address_line1": "123 Woodworkers Lane",
-                "address_line2": "Near Town Hall",
+                "addressLine1": "123 Woodworkers Lane",
+                "addressLine2": "Near Town Hall",
                 "city": "Mumbai",
                 "state": "Maharashtra",
-                "pin_code": "400001",
+                "pinCode": "400001",
                 "status": "ACTIVE",
-                "bank_account": {
+                "bankAccount": {
                   "id": "bank-001",
-                  "account_number_masked": "XXXX1234",
-                  "ifsc_code": "SBIN0001234",
-                  "account_holder_name": "Ramesh Kumar",
+                  "accountNumberMasked": "XXXX1234",
+                  "ifscCode": "SBIN0001234",
+                  "holderName": "Ramesh Kumar",
                   "status": "VERIFIED"
                 },
-                "wallet_points": 1250
+                "walletPoints": 1250
+              },
+              "message": null,
+              "error": null
+            }"""
+
+        private const val REGISTER_CARPENTER = """
+            {
+              "success": true,
+              "data": {
+                "carpenter": {
+                  "id": 2,
+                  "name": "New Carpenter",
+                  "mobile": "9876543210",
+                  "email": null,
+                  "status": "PENDING_BANK"
+                },
+                "tokens": {
+                  "tokenType": "Bearer",
+                  "accessToken": "mock-access-token-new-user",
+                  "refreshToken": "mock-refresh-token-new-user",
+                  "accessTokenExpiresIn": "1d",
+                  "refreshTokenExpiresIn": "7d"
+                }
               },
               "message": null,
               "error": null
@@ -114,9 +155,9 @@ class MockInterceptor : Interceptor {
             {
               "success": true,
               "data": {
-                "total_scans": 47,
-                "total_points": 1250,
-                "wallet_points": 1250
+                "totalScans": 47,
+                "totalPoints": 1250,
+                "walletPoints": 1250
               },
               "message": null,
               "error": null
@@ -127,9 +168,9 @@ class MockInterceptor : Interceptor {
               "success": true,
               "data": {
                 "id": "bank-001",
-                "account_number_masked": "XXXX1234",
-                "ifsc_code": "SBIN0001234",
-                "account_holder_name": "Ramesh Kumar",
+                "accountNumberMasked": "XXXX1234",
+                "ifscCode": "SBIN0001234",
+                "holderName": "Ramesh Kumar",
                 "status": "VERIFIED"
               },
               "message": null,
@@ -141,17 +182,17 @@ class MockInterceptor : Interceptor {
               "success": true,
               "data": {
                 "message": "QR scanned successfully! You earned 50 points.",
-                "points_awarded": 50,
-                "total_points": 1300,
-                "scan_id": "scan-new-001",
+                "pointsAwarded": 50,
+                "totalPoints": 1300,
+                "scanId": "scan-new-001",
                 "product": {
                   "id": "prod-001",
                   "name": "Premium Teak Wood Panel",
                   "sku": "TW-PANEL-001",
                   "description": "High-quality teak wood panel for premium furniture",
                   "category": "Wood Panels",
-                  "image_url": null,
-                  "points_value": 50
+                  "imageUrl": null,
+                  "pointsValue": 50
                 }
               },
               "message": null,
@@ -165,11 +206,11 @@ class MockInterceptor : Interceptor {
                 "items": [
                   {
                     "id": "scan-001",
-                    "product_name": "Premium Teak Wood Panel",
-                    "product_sku": "TW-PANEL-001",
-                    "scanned_at": "2025-04-20T10:30:00Z",
+                    "productName": "Premium Teak Wood Panel",
+                    "productSku": "TW-PANEL-001",
+                    "scannedAt": "2025-04-20T10:30:00Z",
                     "city": "Mumbai",
-                    "points_earned": 50,
+                    "pointsEarned": 50,
                     "latitude": 19.0760,
                     "longitude": 72.8777,
                     "product": {
@@ -178,17 +219,17 @@ class MockInterceptor : Interceptor {
                       "sku": "TW-PANEL-001",
                       "description": "High-quality teak wood panel for premium furniture",
                       "category": "Wood Panels",
-                      "image_url": null,
-                      "points_value": 50
+                      "imageUrl": null,
+                      "pointsValue": 50
                     }
                   },
                   {
                     "id": "scan-002",
-                    "product_name": "Rosewood Flooring Kit",
-                    "product_sku": "RW-FLOOR-002",
-                    "scanned_at": "2025-04-18T14:15:00Z",
+                    "productName": "Rosewood Flooring Kit",
+                    "productSku": "RW-FLOOR-002",
+                    "scannedAt": "2025-04-18T14:15:00Z",
                     "city": "Pune",
-                    "points_earned": 75,
+                    "pointsEarned": 75,
                     "latitude": 18.5204,
                     "longitude": 73.8567,
                     "product": {
@@ -197,17 +238,17 @@ class MockInterceptor : Interceptor {
                       "sku": "RW-FLOOR-002",
                       "description": "Premium rosewood flooring for residential use",
                       "category": "Flooring",
-                      "image_url": null,
-                      "points_value": 75
+                      "imageUrl": null,
+                      "pointsValue": 75
                     }
                   },
                   {
                     "id": "scan-003",
-                    "product_name": "Mahogany Cabinet Set",
-                    "product_sku": "MH-CAB-003",
-                    "scanned_at": "2025-04-15T09:00:00Z",
+                    "productName": "Mahogany Cabinet Set",
+                    "productSku": "MH-CAB-003",
+                    "scannedAt": "2025-04-15T09:00:00Z",
                     "city": "Nashik",
-                    "points_earned": 100,
+                    "pointsEarned": 100,
                     "latitude": 19.9975,
                     "longitude": 73.7898,
                     "product": {
@@ -216,52 +257,14 @@ class MockInterceptor : Interceptor {
                       "sku": "MH-CAB-003",
                       "description": "Solid mahogany cabinet set with drawer fittings",
                       "category": "Cabinets",
-                      "image_url": null,
-                      "points_value": 100
-                    }
-                  },
-                  {
-                    "id": "scan-004",
-                    "product_name": "Sal Wood Beam",
-                    "product_sku": "SW-BEAM-004",
-                    "scanned_at": "2025-04-10T16:45:00Z",
-                    "city": "Nagpur",
-                    "points_earned": 60,
-                    "latitude": 21.1458,
-                    "longitude": 79.0882,
-                    "product": {
-                      "id": "prod-004",
-                      "name": "Sal Wood Beam",
-                      "sku": "SW-BEAM-004",
-                      "description": "Structural sal wood beam for construction",
-                      "category": "Beams",
-                      "image_url": null,
-                      "points_value": 60
-                    }
-                  },
-                  {
-                    "id": "scan-005",
-                    "product_name": "Bamboo Composite Sheet",
-                    "product_sku": "BC-SHEET-005",
-                    "scanned_at": "2025-04-05T11:00:00Z",
-                    "city": "Mumbai",
-                    "points_earned": 40,
-                    "latitude": 19.0760,
-                    "longitude": 72.8777,
-                    "product": {
-                      "id": "prod-005",
-                      "name": "Bamboo Composite Sheet",
-                      "sku": "BC-SHEET-005",
-                      "description": "Eco-friendly bamboo composite sheet",
-                      "category": "Sheets",
-                      "image_url": null,
-                      "points_value": 40
+                      "imageUrl": null,
+                      "pointsValue": 100
                     }
                   }
                 ],
                 "total": 47,
                 "page": 1,
-                "per_page": 20
+                "perPage": 20
               },
               "message": null,
               "error": null
@@ -271,43 +274,29 @@ class MockInterceptor : Interceptor {
             {
               "success": true,
               "data": {
-                "total_points": 1250,
-                "inr_equivalent": 1250.00,
+                "totalPoints": 1250,
+                "inrEquivalent": 1250.00,
                 "credits": [
                   {
                     "id": "credit-001",
                     "date": "2025-04-20",
-                    "product_name": "Premium Teak Wood Panel",
+                    "productName": "Premium Teak Wood Panel",
                     "points": 50,
-                    "scan_id": "scan-001"
+                    "scanId": "scan-001"
                   },
                   {
                     "id": "credit-002",
                     "date": "2025-04-18",
-                    "product_name": "Rosewood Flooring Kit",
+                    "productName": "Rosewood Flooring Kit",
                     "points": 75,
-                    "scan_id": "scan-002"
+                    "scanId": "scan-002"
                   },
                   {
                     "id": "credit-003",
                     "date": "2025-04-15",
-                    "product_name": "Mahogany Cabinet Set",
+                    "productName": "Mahogany Cabinet Set",
                     "points": 100,
-                    "scan_id": "scan-003"
-                  },
-                  {
-                    "id": "credit-004",
-                    "date": "2025-04-10",
-                    "product_name": "Sal Wood Beam",
-                    "points": 60,
-                    "scan_id": "scan-004"
-                  },
-                  {
-                    "id": "credit-005",
-                    "date": "2025-04-05",
-                    "product_name": "Bamboo Composite Sheet",
-                    "points": 40,
-                    "scan_id": "scan-005"
+                    "scanId": "scan-003"
                   }
                 ]
               },
@@ -320,12 +309,12 @@ class MockInterceptor : Interceptor {
               "success": true,
               "data": {
                 "id": "reimb-new-001",
-                "points_requested": 500,
-                "inr_value": 500.00,
+                "pointsRequested": 500,
+                "inrValue": 500.00,
                 "status": "PENDING",
-                "created_at": "2025-04-25T08:00:00Z",
-                "admin_note": null,
-                "transaction_id": null
+                "createdAt": "2025-04-25T08:00:00Z",
+                "adminNote": null,
+                "transactionId": null
               },
               "message": null,
               "error": null
@@ -334,35 +323,85 @@ class MockInterceptor : Interceptor {
         private const val REIMBURSEMENTS_LIST = """
             {
               "success": true,
-              "data": [
-                {
-                  "id": "reimb-001",
-                  "points_requested": 500,
-                  "inr_value": 500.00,
-                  "status": "PENDING",
-                  "created_at": "2025-04-10T08:00:00Z",
-                  "admin_note": null,
-                  "transaction_id": null
-                },
-                {
-                  "id": "reimb-002",
-                  "points_requested": 300,
-                  "inr_value": 300.00,
-                  "status": "APPROVED",
-                  "created_at": "2025-03-20T10:30:00Z",
-                  "admin_note": "Approved after verification",
-                  "transaction_id": "TXN20250320001"
-                },
-                {
-                  "id": "reimb-003",
-                  "points_requested": 200,
-                  "inr_value": 200.00,
-                  "status": "REJECTED",
-                  "created_at": "2025-03-01T14:00:00Z",
-                  "admin_note": "Insufficient scan activity at time of request",
-                  "transaction_id": null
-                }
-              ],
+              "data": {
+                "items": [
+                  {
+                    "id": "reimb-001",
+                    "pointsRequested": 500,
+                    "inrValue": 500.00,
+                    "status": "PENDING",
+                    "createdAt": "2025-04-10T08:00:00Z",
+                    "adminNote": null,
+                    "transactionId": null
+                  },
+                  {
+                    "id": "reimb-002",
+                    "pointsRequested": 300,
+                    "inrValue": 300.00,
+                    "status": "APPROVED",
+                    "createdAt": "2025-03-20T10:30:00Z",
+                    "adminNote": "Approved after verification",
+                    "transactionId": "TXN20250320001"
+                  },
+                  {
+                    "id": "reimb-003",
+                    "pointsRequested": 200,
+                    "inrValue": 200.00,
+                    "status": "REJECTED",
+                    "createdAt": "2025-03-01T14:00:00Z",
+                    "adminNote": "Insufficient scan activity at time of request",
+                    "transactionId": null
+                  }
+                ],
+                "total": 3,
+                "page": 1,
+                "perPage": 20
+              },
+              "message": null,
+              "error": null
+            }"""
+
+        private const val NOTIFICATIONS_LIST = """
+            {
+              "success": true,
+              "data": {
+                "items": [
+                  {
+                    "id": "notif-001",
+                    "title": "Points Credited",
+                    "message": "50 points have been credited to your wallet for scanning Premium Teak Wood Panel.",
+                    "isRead": false,
+                    "createdAt": "2025-04-20T10:30:00Z",
+                    "type": "WALLET_CREDIT"
+                  },
+                  {
+                    "id": "notif-002",
+                    "title": "Reimbursement Approved",
+                    "message": "Your reimbursement request of ₹300 has been approved.",
+                    "isRead": true,
+                    "createdAt": "2025-03-20T10:30:00Z",
+                    "type": "REIMBURSEMENT_UPDATE"
+                  }
+                ],
+                "total": 2,
+                "page": 1,
+                "perPage": 20
+              },
+              "message": null,
+              "error": null
+            }"""
+
+        private const val MARK_NOTIFICATION_READ = """
+            {
+              "success": true,
+              "data": {
+                "id": "notif-001",
+                "title": "Points Credited",
+                "message": "50 points have been credited to your wallet.",
+                "isRead": true,
+                "createdAt": "2025-04-20T10:30:00Z",
+                "type": "WALLET_CREDIT"
+              },
               "message": null,
               "error": null
             }"""
@@ -373,23 +412,270 @@ class MockInterceptor : Interceptor {
               "data": [
                 {
                   "id": "banner-001",
-                  "image_url": "https://placehold.co/800x300/4CAF50/ffffff?text=Earn+Points+on+Every+Scan",
+                  "imageUrl": "https://placehold.co/800x300/4CAF50/ffffff?text=Earn+Points+on+Every+Scan",
                   "title": "Earn Points on Every Scan",
-                  "link_url": null
+                  "targetUrl": null
                 },
                 {
                   "id": "banner-002",
-                  "image_url": "https://placehold.co/800x300/2196F3/ffffff?text=New+Products+Now+Available",
+                  "imageUrl": "https://placehold.co/800x300/2196F3/ffffff?text=New+Products+Now+Available",
                   "title": "New Products Now Available",
-                  "link_url": null
+                  "targetUrl": null
                 },
                 {
                   "id": "banner-003",
-                  "image_url": "https://placehold.co/800x300/FF9800/ffffff?text=Redeem+Points+for+Cash",
+                  "imageUrl": "https://placehold.co/800x300/FF9800/ffffff?text=Redeem+Points+for+Cash",
                   "title": "Redeem Points for Cash",
-                  "link_url": null
+                  "targetUrl": null
                 }
               ],
+              "message": null,
+              "error": null
+            }"""
+
+        private const val ADMIN_LOGIN = """
+            {
+              "success": true,
+              "data": {
+                "tokens": {
+                  "accessToken": "mock-admin-access-token",
+                  "refreshToken": "mock-admin-refresh-token"
+                },
+                "admin": {
+                  "id": "admin-001",
+                  "name": "Super Admin",
+                  "email": "admin@elgen.com",
+                  "mobile": null,
+                  "roles": ["super_admin"],
+                  "isActive": true
+                }
+              },
+              "message": null,
+              "error": null
+            }"""
+
+        private const val ADMIN_DASHBOARD = """
+            {
+              "success": true,
+              "data": {
+                "kpis": {
+                  "totalCarpenters": 142,
+                  "activeCarpenters": 98,
+                  "pendingApprovals": 7,
+                  "pendingReimbursements": 12,
+                  "totalScansToday": 34,
+                  "totalPointsIssued": 8450
+                },
+                "recentScans": [],
+                "recentReimbursements": [
+                  {
+                    "id": "ar-001",
+                    "carpenterId": "carp-001",
+                    "carpenterName": "Ramesh Kumar",
+                    "carpenterMobile": "9876543210",
+                    "pointsRequested": 500,
+                    "inrValue": 500.00,
+                    "status": "PENDING",
+                    "createdAt": "2025-04-25T08:00:00Z",
+                    "adminNote": null,
+                    "transactionId": null
+                  },
+                  {
+                    "id": "ar-002",
+                    "carpenterId": "carp-002",
+                    "carpenterName": "Suresh Patel",
+                    "carpenterMobile": "9123456789",
+                    "pointsRequested": 300,
+                    "inrValue": 300.00,
+                    "status": "APPROVED",
+                    "createdAt": "2025-04-20T10:00:00Z",
+                    "adminNote": null,
+                    "transactionId": "TXN20250420001"
+                  },
+                  {
+                    "id": "ar-003",
+                    "carpenterId": "carp-003",
+                    "carpenterName": "Anil Sharma",
+                    "carpenterMobile": "9988776655",
+                    "pointsRequested": 200,
+                    "inrValue": 200.00,
+                    "status": "REJECTED",
+                    "createdAt": "2025-04-15T09:00:00Z",
+                    "adminNote": "Insufficient activity",
+                    "transactionId": null
+                  }
+                ]
+              },
+              "message": null,
+              "error": null
+            }"""
+
+        private const val ADMIN_PROFILE = """
+            {
+              "success": true,
+              "data": {
+                "id": "admin-001",
+                "name": "Super Admin",
+                "email": "admin@elgen.com",
+                "mobile": null,
+                "roles": ["super_admin"],
+                "isActive": true
+              },
+              "message": null,
+              "error": null
+            }"""
+
+        private const val CHANGE_REQUESTS_LIST = """
+            {
+              "success": true,
+              "data": {
+                "items": [
+                  {
+                    "id": "cr-001",
+                    "type": "BANK_ACCOUNT",
+                    "status": "PENDING",
+                    "carpenterId": "carp-001",
+                    "carpenterName": "Ramesh Kumar",
+                    "carpenterMobile": "9876543210",
+                    "requestedData": {
+                      "accountNumber": "XXXX5678",
+                      "ifscCode": "HDFC0001234",
+                      "holderName": "Ramesh Kumar"
+                    },
+                    "createdAt": "2025-04-24T10:00:00Z",
+                    "note": null,
+                    "reviewedAt": null
+                  },
+                  {
+                    "id": "cr-002",
+                    "type": "BANK_ACCOUNT",
+                    "status": "PENDING",
+                    "carpenterId": "carp-004",
+                    "carpenterName": "Vikram Singh",
+                    "carpenterMobile": "9876501234",
+                    "requestedData": {
+                      "accountNumber": "XXXX9012",
+                      "ifscCode": "ICIC0005678",
+                      "holderName": "Vikram Singh"
+                    },
+                    "createdAt": "2025-04-23T14:30:00Z",
+                    "note": null,
+                    "reviewedAt": null
+                  },
+                  {
+                    "id": "cr-003",
+                    "type": "ADDRESS",
+                    "status": "APPROVED",
+                    "carpenterId": "carp-002",
+                    "carpenterName": "Suresh Patel",
+                    "carpenterMobile": "9123456789",
+                    "requestedData": {
+                      "addressLine1": "456 New Street",
+                      "city": "Pune",
+                      "state": "Maharashtra",
+                      "pinCode": "411001"
+                    },
+                    "createdAt": "2025-04-10T09:00:00Z",
+                    "note": "Verified via documents",
+                    "reviewedAt": "2025-04-11T11:00:00Z"
+                  }
+                ],
+                "total": 3,
+                "page": 1,
+                "perPage": 20
+              },
+              "message": null,
+              "error": null
+            }"""
+
+        private const val CHANGE_REQUEST_ACTION = """
+            {
+              "success": true,
+              "data": {
+                "id": "cr-001",
+                "type": "BANK_ACCOUNT",
+                "status": "APPROVED",
+                "carpenterId": "carp-001",
+                "carpenterName": "Ramesh Kumar",
+                "carpenterMobile": "9876543210",
+                "requestedData": {
+                  "accountNumber": "XXXX5678",
+                  "ifscCode": "HDFC0001234",
+                  "holderName": "Ramesh Kumar"
+                },
+                "createdAt": "2025-04-24T10:00:00Z",
+                "note": null,
+                "reviewedAt": "2025-04-25T12:00:00Z"
+              },
+              "message": null,
+              "error": null
+            }"""
+
+        private const val ADMIN_REIMB_LIST = """
+            {
+              "success": true,
+              "data": {
+                "items": [
+                  {
+                    "id": "ar-001",
+                    "carpenterId": "carp-001",
+                    "carpenterName": "Ramesh Kumar",
+                    "carpenterMobile": "9876543210",
+                    "pointsRequested": 500,
+                    "inrValue": 500.00,
+                    "status": "PENDING",
+                    "createdAt": "2025-04-25T08:00:00Z",
+                    "adminNote": null,
+                    "transactionId": null
+                  },
+                  {
+                    "id": "ar-002",
+                    "carpenterId": "carp-002",
+                    "carpenterName": "Suresh Patel",
+                    "carpenterMobile": "9123456789",
+                    "pointsRequested": 300,
+                    "inrValue": 300.00,
+                    "status": "APPROVED",
+                    "createdAt": "2025-04-20T10:00:00Z",
+                    "adminNote": null,
+                    "transactionId": "TXN20250420001"
+                  },
+                  {
+                    "id": "ar-003",
+                    "carpenterId": "carp-003",
+                    "carpenterName": "Anil Sharma",
+                    "carpenterMobile": "9988776655",
+                    "pointsRequested": 200,
+                    "inrValue": 200.00,
+                    "status": "REJECTED",
+                    "createdAt": "2025-04-15T09:00:00Z",
+                    "adminNote": "Insufficient scan activity",
+                    "transactionId": null
+                  }
+                ],
+                "total": 3,
+                "page": 1,
+                "perPage": 20
+              },
+              "message": null,
+              "error": null
+            }"""
+
+        private const val ADMIN_REIMB_ACTION = """
+            {
+              "success": true,
+              "data": {
+                "id": "ar-001",
+                "carpenterId": "carp-001",
+                "carpenterName": "Ramesh Kumar",
+                "carpenterMobile": "9876543210",
+                "pointsRequested": 500,
+                "inrValue": 500.00,
+                "status": "APPROVED",
+                "createdAt": "2025-04-25T08:00:00Z",
+                "adminNote": null,
+                "transactionId": "TXN20250425001"
+              },
               "message": null,
               "error": null
             }"""
@@ -399,7 +685,10 @@ class MockInterceptor : Interceptor {
               "success": false,
               "data": null,
               "message": null,
-              "error": "Endpoint not found in mock"
+              "error": {
+                "code": "NOT_FOUND",
+                "message": "Endpoint not found in mock"
+              }
             }"""
     }
 }

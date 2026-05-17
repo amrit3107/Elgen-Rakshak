@@ -10,47 +10,67 @@ data class SendOtpRequest(
 
 data class SendOtpResponse(
     @SerializedName("message") val message: String,
-    @SerializedName("session_id") val sessionId: String,
+    @SerializedName("devOtp") val devOtp: String?,
 )
 
 data class VerifyOtpRequest(
     @SerializedName("mobile") val mobile: String,
     @SerializedName("otp") val otp: String,
-    @SerializedName("session_id") val sessionId: String,
 )
 
 data class VerifyOtpResponse(
-    @SerializedName("token") val token: String,
-    @SerializedName("is_new_user") val isNewUser: Boolean,
+    @SerializedName("registrationRequired") val registrationRequired: Boolean,
+    // Present when registrationRequired = false (existing user)
+    @SerializedName("tokens") val tokens: TokenData?,
     @SerializedName("carpenter") val carpenter: CarpenterProfile?,
+    // Present when registrationRequired = true (new user)
+    @SerializedName("otpToken") val otpToken: String?,
+)
+
+data class TokenData(
+    @SerializedName("accessToken") val accessToken: String,
+    @SerializedName("refreshToken") val refreshToken: String,
+)
+
+data class RefreshTokenRequest(
+    @SerializedName("refreshToken") val refreshToken: String,
+)
+
+data class TokenResponse(
+    @SerializedName("tokens") val tokens: TokenData,
 )
 
 // ── Carpenter ─────────────────────────────────────────────────────────────────
 
 data class RegisterCarpenterRequest(
-    @SerializedName("full_name") val fullName: String,
+    @SerializedName("name") val fullName: String,
     @SerializedName("mobile") val mobile: String,
     @SerializedName("email") val email: String?,
-    @SerializedName("address_line1") val addressLine1: String,
-    @SerializedName("address_line2") val addressLine2: String?,
+    @SerializedName("addressLine1") val addressLine1: String,
+    @SerializedName("addressLine2") val addressLine2: String?,
     @SerializedName("city") val city: String,
     @SerializedName("state") val state: String,
-    @SerializedName("pin_code") val pinCode: String,
+    @SerializedName("pinCode") val pinCode: String,
+)
+
+data class RegisterResponse(
+    @SerializedName("tokens") val tokens: TokenData,
+    @SerializedName("carpenter") val carpenter: CarpenterProfile,
 )
 
 data class CarpenterProfile(
     @SerializedName("id") val id: String,
-    @SerializedName("full_name") val fullName: String,
+    @SerializedName("name") val fullName: String,
     @SerializedName("mobile") val mobile: String,
     @SerializedName("email") val email: String?,
-    @SerializedName("address_line1") val addressLine1: String,
-    @SerializedName("address_line2") val addressLine2: String?,
-    @SerializedName("city") val city: String,
-    @SerializedName("state") val state: String,
-    @SerializedName("pin_code") val pinCode: String,
+    @SerializedName("addressLine1") val addressLine1: String?,
+    @SerializedName("addressLine2") val addressLine2: String?,
+    @SerializedName("city") val city: String?,
+    @SerializedName("state") val state: String?,
+    @SerializedName("pinCode") val pinCode: String?,
     @SerializedName("status") val status: AccountStatus,
-    @SerializedName("bank_account") val bankAccount: BankAccount?,
-    @SerializedName("wallet_points") val walletPoints: Int,
+    @SerializedName("bankAccount") val bankAccount: BankAccount?,
+    @SerializedName("walletPoints") val walletPoints: Int,
 )
 
 enum class AccountStatus {
@@ -63,16 +83,16 @@ enum class AccountStatus {
 // ── Bank Account ──────────────────────────────────────────────────────────────
 
 data class BankAccountRequest(
-    @SerializedName("account_number") val accountNumber: String,
-    @SerializedName("ifsc_code") val ifscCode: String,
-    @SerializedName("account_holder_name") val accountHolderName: String,
+    @SerializedName("accountNumber") val accountNumber: String,
+    @SerializedName("ifsc") val ifscCode: String,
+    @SerializedName("holderName") val accountHolderName: String,
 )
 
 data class BankAccount(
     @SerializedName("id") val id: String,
-    @SerializedName("account_number_masked") val accountNumberMasked: String,
-    @SerializedName("ifsc_code") val ifscCode: String,
-    @SerializedName("account_holder_name") val accountHolderName: String,
+    @SerializedName("accountNumberMasked") val accountNumberMasked: String,
+    @SerializedName("ifscCode") val ifscCode: String,
+    @SerializedName("holderName") val accountHolderName: String,
     @SerializedName("status") val status: BankAccountStatus,
 )
 
@@ -85,26 +105,27 @@ enum class BankAccountStatus {
 // ── QR Scan ───────────────────────────────────────────────────────────────────
 
 data class QrScanRequest(
-    @SerializedName("qr_code") val qrCode: String,
+    @SerializedName("code") val qrCode: String,
     @SerializedName("latitude") val latitude: Double?,
     @SerializedName("longitude") val longitude: Double?,
+    @SerializedName("city") val city: String?,
 )
 
 data class QrScanResponse(
     @SerializedName("message") val message: String,
-    @SerializedName("points_awarded") val pointsAwarded: Int,
-    @SerializedName("total_points") val totalPoints: Int,
+    @SerializedName("pointsAwarded") val pointsAwarded: Int,
+    @SerializedName("totalPoints") val totalPoints: Int,
     @SerializedName("product") val product: Product,
-    @SerializedName("scan_id") val scanId: String,
+    @SerializedName("scanId") val scanId: String,
 )
 
 data class ScanRecord(
     @SerializedName("id") val id: String,
-    @SerializedName("product_name") val productName: String,
-    @SerializedName("product_sku") val productSku: String,
-    @SerializedName("scanned_at") val scannedAt: String,
+    @SerializedName("productName") val productName: String,
+    @SerializedName("productSku") val productSku: String,
+    @SerializedName("scannedAt") val scannedAt: String,
     @SerializedName("city") val city: String,
-    @SerializedName("points_earned") val pointsEarned: Int,
+    @SerializedName("pointsEarned") val pointsEarned: Int,
     @SerializedName("latitude") val latitude: Double?,
     @SerializedName("longitude") val longitude: Double?,
     @SerializedName("product") val product: Product?,
@@ -116,40 +137,40 @@ data class Product(
     @SerializedName("sku") val sku: String,
     @SerializedName("description") val description: String?,
     @SerializedName("category") val category: String?,
-    @SerializedName("image_url") val imageUrl: String?,
-    @SerializedName("points_value") val pointsValue: Int,
+    @SerializedName("imageUrl") val imageUrl: String?,
+    @SerializedName("pointsValue") val pointsValue: Int,
 )
 
 // ── Wallet ────────────────────────────────────────────────────────────────────
 
 data class WalletSummary(
-    @SerializedName("total_points") val totalPoints: Int,
-    @SerializedName("inr_equivalent") val inrEquivalent: Double,
+    @SerializedName("totalPoints") val totalPoints: Int,
+    @SerializedName("inrEquivalent") val inrEquivalent: Double,
     @SerializedName("credits") val credits: List<WalletCredit>,
 )
 
 data class WalletCredit(
     @SerializedName("id") val id: String,
     @SerializedName("date") val date: String,
-    @SerializedName("product_name") val productName: String,
+    @SerializedName("productName") val productName: String,
     @SerializedName("points") val points: Int,
-    @SerializedName("scan_id") val scanId: String,
+    @SerializedName("scanId") val scanId: String,
 )
 
 // ── Reimbursement ─────────────────────────────────────────────────────────────
 
 data class ReimbursementRequest(
-    @SerializedName("points") val points: Int,
+    @SerializedName("pointsRequested") val pointsRequested: Int?,
 )
 
 data class Reimbursement(
     @SerializedName("id") val id: String,
-    @SerializedName("points_requested") val pointsRequested: Int,
-    @SerializedName("inr_value") val inrValue: Double,
+    @SerializedName("pointsRequested") val pointsRequested: Int,
+    @SerializedName("inrValue") val inrValue: Double,
     @SerializedName("status") val status: ReimbursementStatus,
-    @SerializedName("created_at") val createdAt: String,
-    @SerializedName("admin_note") val adminNote: String?,
-    @SerializedName("transaction_id") val transactionId: String?,
+    @SerializedName("createdAt") val createdAt: String,
+    @SerializedName("adminNote") val adminNote: String?,
+    @SerializedName("transactionId") val transactionId: String?,
 )
 
 enum class ReimbursementStatus {
@@ -158,35 +179,136 @@ enum class ReimbursementStatus {
     @SerializedName("REJECTED") REJECTED,
 }
 
+// ── Notifications ─────────────────────────────────────────────────────────────
+
+data class Notification(
+    @SerializedName("id") val id: String,
+    @SerializedName("title") val title: String,
+    @SerializedName("message") val message: String,
+    @SerializedName("isRead") val isRead: Boolean,
+    @SerializedName("createdAt") val createdAt: String,
+    @SerializedName("type") val type: String?,
+)
+
 // ── Generic Wrappers ─────────────────────────────────────────────────────────
+
+data class ApiError(
+    @SerializedName("code") val code: String?,
+    @SerializedName("message") val message: String?,
+)
 
 data class ApiResponse<T>(
     @SerializedName("success") val success: Boolean,
     @SerializedName("data") val data: T?,
     @SerializedName("message") val message: String?,
-    @SerializedName("error") val error: String?,
+    @SerializedName("error") val error: ApiError?,
 )
 
 data class PaginatedResponse<T>(
     @SerializedName("items") val items: List<T>,
     @SerializedName("total") val total: Int,
     @SerializedName("page") val page: Int,
-    @SerializedName("per_page") val perPage: Int,
+    @SerializedName("perPage") val perPage: Int,
 )
 
 // ── CMS Banner ────────────────────────────────────────────────────────────────
 
 data class Banner(
     @SerializedName("id") val id: String,
-    @SerializedName("image_url") val imageUrl: String,
+    @SerializedName("imageUrl") val imageUrl: String,
     @SerializedName("title") val title: String?,
-    @SerializedName("link_url") val linkUrl: String?,
+    @SerializedName("targetUrl") val linkUrl: String?,
 )
 
 // ── Home Stats ────────────────────────────────────────────────────────────────
 
 data class HomeStats(
-    @SerializedName("total_scans") val totalScans: Int,
-    @SerializedName("total_points") val totalPoints: Int,
-    @SerializedName("wallet_points") val walletPoints: Int,
+    @SerializedName("totalScans") val totalScans: Int,
+    @SerializedName("totalPoints") val totalPoints: Int,
+    @SerializedName("walletPoints") val walletPoints: Int,
+)
+
+// ── Admin Auth ────────────────────────────────────────────────────────────────
+
+data class AdminLoginRequest(
+    @SerializedName("email") val email: String,
+    @SerializedName("password") val password: String,
+)
+
+data class AdminProfile(
+    @SerializedName("id") val id: String,
+    @SerializedName("name") val name: String,
+    @SerializedName("email") val email: String,
+    @SerializedName("mobile") val mobile: String?,
+    @SerializedName("roles") val roles: List<String>,
+    @SerializedName("isActive") val isActive: Boolean,
+)
+
+data class AdminLoginResponse(
+    @SerializedName("tokens") val tokens: TokenData,
+    @SerializedName("admin") val admin: AdminProfile,
+)
+
+// ── Admin Dashboard ───────────────────────────────────────────────────────────
+
+data class AdminDashboard(
+    @SerializedName("kpis") val kpis: AdminKpis,
+    @SerializedName("recentScans") val recentScans: List<ScanRecord>,
+    @SerializedName("recentReimbursements") val recentReimbursements: List<AdminReimbursementItem>,
+)
+
+data class AdminKpis(
+    @SerializedName("totalCarpenters") val totalCarpenters: Int,
+    @SerializedName("activeCarpenters") val activeCarpenters: Int,
+    @SerializedName("pendingApprovals") val pendingApprovals: Int,
+    @SerializedName("pendingReimbursements") val pendingReimbursements: Int,
+    @SerializedName("totalScansToday") val totalScansToday: Int,
+    @SerializedName("totalPointsIssued") val totalPointsIssued: Int,
+)
+
+// ── Admin Change Requests ─────────────────────────────────────────────────────
+
+enum class ChangeRequestStatus {
+    @SerializedName("PENDING") PENDING,
+    @SerializedName("APPROVED") APPROVED,
+    @SerializedName("REJECTED") REJECTED,
+}
+
+data class AdminChangeRequest(
+    @SerializedName("id") val id: String,
+    @SerializedName("type") val type: String,
+    @SerializedName("status") val status: ChangeRequestStatus,
+    @SerializedName("carpenterId") val carpenterId: String,
+    @SerializedName("carpenterName") val carpenterName: String,
+    @SerializedName("carpenterMobile") val carpenterMobile: String,
+    @SerializedName("requestedData") val requestedData: Map<String, String>,
+    @SerializedName("createdAt") val createdAt: String,
+    @SerializedName("note") val note: String?,
+    @SerializedName("reviewedAt") val reviewedAt: String?,
+)
+
+data class ChangeRequestActionRequest(
+    @SerializedName("action") val action: String,
+    @SerializedName("note") val note: String?,
+)
+
+// ── Admin Reimbursement ───────────────────────────────────────────────────────
+
+data class AdminReimbursementItem(
+    @SerializedName("id") val id: String,
+    @SerializedName("carpenterId") val carpenterId: String,
+    @SerializedName("carpenterName") val carpenterName: String,
+    @SerializedName("carpenterMobile") val carpenterMobile: String,
+    @SerializedName("pointsRequested") val pointsRequested: Int,
+    @SerializedName("inrValue") val inrValue: Double,
+    @SerializedName("status") val status: ReimbursementStatus,
+    @SerializedName("createdAt") val createdAt: String,
+    @SerializedName("adminNote") val adminNote: String?,
+    @SerializedName("transactionId") val transactionId: String?,
+)
+
+data class AdminReimbursementActionRequest(
+    @SerializedName("action") val action: String,
+    @SerializedName("transactionId") val transactionId: String?,
+    @SerializedName("rejectionNote") val rejectionNote: String?,
 )
