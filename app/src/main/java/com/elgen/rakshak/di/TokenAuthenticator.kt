@@ -1,10 +1,11 @@
 package com.elgen.rakshak.di
 
 import com.elgen.rakshak.data.api.ApiService
-import com.elgen.rakshak.data.local.AdminSessionManager
 import com.elgen.rakshak.data.local.SessionManager
 import com.elgen.rakshak.data.models.RefreshTokenRequest
+import com.elgen.rakshak.data.models.TokenResponse
 import dagger.Lazy
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.runBlocking
 import okhttp3.Interceptor
@@ -15,7 +16,6 @@ import javax.inject.Singleton
 @Singleton
 class TokenAuthenticator @Inject constructor(
     private val sessionManager: SessionManager,
-    private val adminSessionManager: AdminSessionManager,
     private val apiService: Lazy<ApiService>,
 ) : Interceptor {
 
@@ -24,57 +24,40 @@ class TokenAuthenticator @Inject constructor(
 
         if (originalResponse.code != 401) return originalResponse
 
+        val requestToken = chain.request().header("Authorization")?.removePrefix("Bearer ")
+
         val newToken = synchronized(this) {
             runBlocking {
-                val currentCarpenterToken = sessionManager.authToken.firstOrNull()
-                val currentAdminToken = adminSessionManager.authToken.firstOrNull()
-                val requestToken = chain.request().header("Authorization")?.removePrefix("Bearer ")
-
-                val isAdminRequest = requestToken != null &&
-                    currentAdminToken != null &&
-                    requestToken == currentAdminToken
-
-                if (isAdminRequest) {
-                    if (currentAdminToken != requestToken) {
-                        currentAdminToken
-                    } else {
-                        val refreshToken = adminSessionManager.refreshToken.firstOrNull()
-                            ?: return@runBlocking null
-                        try {
-                            val refreshResponse =
-                                apiService.get().refreshToken(RefreshTokenRequest(refreshToken))
-                            if (refreshResponse.isSuccessful && refreshResponse.body()?.success == true) {
-                                val tokens = refreshResponse.body()!!.data!!.tokens
-                                adminSessionManager.saveTokens(tokens.accessToken, tokens.refreshToken)
-                                tokens.accessToken
-                            } else {
-                                adminSessionManager.clearSession()
-                                null
-                            }
-                        } catch (e: Exception) {
-                            null
-                        }
-                    }
+                val currentToken = sessionManager.authToken.firstOrNull()
+                if (currentToken != null && currentToken != requestToken) {
+                    // Another thread already refreshed — reuse the new token.
+                    currentToken
                 } else {
-                    if (currentCarpenterToken != null && currentCarpenterToken != requestToken) {
-                        currentCarpenterToken
-                    } else {
-                        val refreshToken = sessionManager.refreshToken.firstOrNull()
-                            ?: return@runBlocking null
-                        try {
+                    val refreshToken = sessionManager.refreshToken.firstOrNull()
+                        ?: return@runBlocking null
+
+                    var tokens: TokenResponse? = null
+                    for (attempt in 1..MAX_REFRESH_ATTEMPTS) {
+                        tokens = try {
                             val refreshResponse =
                                 apiService.get().refreshToken(RefreshTokenRequest(refreshToken))
                             if (refreshResponse.isSuccessful && refreshResponse.body()?.success == true) {
-                                val tokens = refreshResponse.body()!!.data!!.tokens
-                                sessionManager.saveTokens(tokens.accessToken, tokens.refreshToken)
-                                tokens.accessToken
-                            } else {
-                                sessionManager.clearSession()
-                                null
-                            }
+                                refreshResponse.body()?.data
+                            } else null
                         } catch (e: Exception) {
                             null
                         }
+                        if (tokens != null) break
+                        if (attempt < MAX_REFRESH_ATTEMPTS) delay(RETRY_BACKOFF_MS)
+                    }
+
+                    if (tokens != null) {
+                        sessionManager.saveTokens(tokens.accessToken, tokens.refreshToken)
+                        tokens.accessToken
+                    } else {
+                        sessionManager.clearSession()
+                        sessionManager.triggerLogout()
+                        null
                     }
                 }
             }
@@ -89,5 +72,10 @@ class TokenAuthenticator @Inject constructor(
                 .header("Authorization", "Bearer $newToken")
                 .build()
         )
+    }
+
+    companion object {
+        private const val MAX_REFRESH_ATTEMPTS = 3
+        private const val RETRY_BACKOFF_MS = 1000L
     }
 }

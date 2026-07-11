@@ -13,8 +13,6 @@ sealed class Screen(val route: String) {
     object OtpVerify : Screen("auth/otp")
     object Register : Screen("auth/register")
     object BankSetup : Screen("auth/bank-setup")
-    object AdminLogin : Screen("auth/admin-login")
-    object AdminMain : Screen("admin/main")
     object Main : Screen("main")
     object Home : Screen("main/home")
     object Scan : Screen("main/scan")

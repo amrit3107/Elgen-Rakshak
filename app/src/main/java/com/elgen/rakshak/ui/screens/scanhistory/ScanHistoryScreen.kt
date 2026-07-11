@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
@@ -29,11 +30,15 @@ fun ScanHistoryScreen(viewModel: ScanHistoryViewModel = hiltViewModel()) {
     var isRefreshing by remember { mutableStateOf(false) }
     var selectedScan by remember { mutableStateOf<ScanRecord?>(null) }
 
+    LaunchedEffect(uiState.isLoading) {
+        if (!uiState.isLoading) isRefreshing = false
+    }
+
     Scaffold(
         topBar = {
             ElgenTopBar(
                 title = "Scan History",
-                walletPoints = 0,
+                walletPoints = uiState.walletPoints,
             )
         },
         containerColor = ElgenBackground,
@@ -43,7 +48,6 @@ fun ScanHistoryScreen(viewModel: ScanHistoryViewModel = hiltViewModel()) {
             onRefresh = {
                 isRefreshing = true
                 viewModel.refresh()
-                isRefreshing = false
             },
             modifier = Modifier
                 .fillMaxSize()
@@ -153,14 +157,14 @@ private fun ScanHistoryItem(
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = scan.productName,
+                    text = scan.productName ?: "Unknown Product",
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = ElgenOnBackground,
                     maxLines = 1,
                 )
                 Text(
-                    text = scan.productSku,
+                    text = scan.productSku ?: "",
                     style = MaterialTheme.typography.bodySmall,
                     color = ElgenSubText,
                 )
@@ -169,9 +173,9 @@ private fun ScanHistoryItem(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Icon(Icons.Default.LocationOn, null, tint = ElgenSubText, modifier = Modifier.size(12.dp))
-                    Text(text = scan.city, style = MaterialTheme.typography.bodySmall, color = ElgenSubText)
+                    Text(text = scan.city ?: "", style = MaterialTheme.typography.bodySmall, color = ElgenSubText)
                     Text("·", color = ElgenSubText, style = MaterialTheme.typography.bodySmall)
-                    Text(text = formatDate(scan.scannedAt), style = MaterialTheme.typography.bodySmall, color = ElgenSubText)
+                    Text(text = formatDate(scan.scannedAt ?: ""), style = MaterialTheme.typography.bodySmall, color = ElgenSubText)
                 }
             }
 
@@ -226,10 +230,10 @@ private fun ScanDetailSheet(scan: ScanRecord, onDismiss: () -> Unit) {
             Text("Scan Details", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ElgenNavy)
             Spacer(Modifier.height(20.dp))
 
-            DetailRow(label = "Product", value = scan.productName)
-            DetailRow(label = "SKU", value = scan.productSku)
-            DetailRow(label = "Scanned At", value = scan.scannedAt)
-            DetailRow(label = "Location", value = scan.city)
+            DetailRow(label = "Product", value = scan.productName ?: "Unknown")
+            DetailRow(label = "SKU", value = scan.productSku ?: "")
+            DetailRow(label = "Scanned At", value = formatDate(scan.scannedAt ?: ""))
+            DetailRow(label = "Location", value = scan.city ?: "")
             DetailRow(label = "Points Earned", value = "+${scan.pointsEarned} pts", valueColor = ElgenAmber)
 
             if (scan.latitude != null && scan.longitude != null) {

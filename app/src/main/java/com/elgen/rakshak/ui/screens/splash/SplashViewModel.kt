@@ -7,7 +7,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -23,17 +22,16 @@ class SplashViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            combine(
-                sessionManager.authToken,
-                sessionManager.accountStatus,
-            ) { token, status ->
-                when {
+            // Single atomic read — both token and status come from the same DataStore snapshot,
+            // preventing the intermediate NOT_LOGGED_IN flash that combine() can produce.
+            sessionManager.sessionAuthState.collect { (token, status) ->
+                _authState.value = when {
                     token.isNullOrBlank() -> SplashAuthState.NOT_LOGGED_IN
-                    status == "ACTIVE" -> SplashAuthState.ACTIVE
-                    status == "PENDING_BANK" || status == "PENDING_APPROVAL" -> SplashAuthState.PENDING_BANK
+                    status == "PENDING_BANK" -> SplashAuthState.PENDING_BANK
+                    status == "ACTIVE" || status == "PENDING_APPROVAL" || status == "SUSPENDED" -> SplashAuthState.ACTIVE
                     else -> SplashAuthState.NOT_LOGGED_IN
                 }
-            }.collect { _authState.value = it }
+            }
         }
     }
 }

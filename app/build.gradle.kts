@@ -4,6 +4,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.dagger.hilt.android")
     id("com.google.devtools.ksp")
+    id("com.google.gms.google-services")
 }
 
 android {
@@ -11,18 +12,18 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.elgen.rakshak"
+        applicationId = "com.elgenrakshak"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
+        versionCode = 2
         versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
         debug {
-            buildConfigField("String", "BASE_URL", "\"https://api.elgen.in/v1/\"")
-            buildConfigField("Boolean", "USE_MOCK_API", "true")
+            buildConfigField("String", "BASE_URL", "\"http://15.207.59.196/api/v1/\"")
+            buildConfigField("Boolean", "USE_MOCK_API", "false")
         }
         release {
             isMinifyEnabled = true
@@ -31,7 +32,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            buildConfigField("String", "BASE_URL", "\"https://api.elgen.in/v1/\"")
+            buildConfigField("String", "BASE_URL", "\"http://15.207.59.196/api/v1/\"")
             buildConfigField("Boolean", "USE_MOCK_API", "false")
         }
     }
@@ -108,6 +109,10 @@ dependencies {
 
     // Permissions
     implementation("com.google.accompanist:accompanist-permissions:0.36.0")
+
+    // Firebase
+    implementation(platform("com.google.firebase:firebase-bom:33.1.0"))
+    implementation("com.google.firebase:firebase-messaging-ktx")
 
     // Debug
     debugImplementation("androidx.compose.ui:ui-tooling")

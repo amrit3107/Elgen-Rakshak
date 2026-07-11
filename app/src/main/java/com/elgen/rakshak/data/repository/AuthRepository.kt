@@ -21,12 +21,11 @@ class AuthRepository @Inject constructor(
     suspend fun sendOtp(mobile: String): Result<SendOtpResponse> {
         return try {
             val response = apiService.sendOtp(SendOtpRequest(mobile))
-            if (response.isSuccessful && response.body()?.success == true) {
-                val data = response.body()!!.data!!
-                sessionManager.saveOtpSessionId(data.sessionId)
-                Result.Success(data)
+            val body = response.body()
+            if (response.isSuccessful && body?.success == true) {
+                body.data?.let { Result.Success(it) } ?: Result.Error("Failed to send OTP")
             } else {
-                Result.Error(response.body()?.error ?: "Failed to send OTP")
+                Result.Error(body?.error?.message ?: "Failed to send OTP")
             }
         } catch (e: Exception) {
             Result.Error(e.message ?: "Network error")
@@ -35,45 +34,54 @@ class AuthRepository @Inject constructor(
 
     suspend fun verifyOtp(mobile: String, otp: String): Result<VerifyOtpResponse> {
         return try {
-            val sessionId = sessionManager.getOtpSessionId() ?: ""
-            val response = apiService.verifyOtp(VerifyOtpRequest(mobile, otp, sessionId))
-            if (response.isSuccessful && response.body()?.success == true) {
-                val data = response.body()!!.data!!
-                val carpenter = data.carpenter
-                if (carpenter != null) {
+            val response = apiService.verifyOtp(VerifyOtpRequest(mobile, otp))
+            val body = response.body()
+            if (response.isSuccessful && body?.success == true) {
+                val data = body.data ?: return Result.Error("OTP verification failed")
+                if (data.registrationRequired) {
+                    val otpToken = data.otpToken ?: return Result.Error("No OTP token received")
+                    sessionManager.saveTemporaryToken(otpToken)
+                } else {
+                    val carpenter = data.carpenter ?: return Result.Error("Missing user data")
+                    val tokens = data.tokens ?: return Result.Error("Missing tokens")
                     sessionManager.saveSession(
-                        token = data.token,
+                        accessToken = tokens.accessToken,
+                        refreshToken = tokens.refreshToken,
                         userId = carpenter.id,
                         mobile = carpenter.mobile,
                         name = carpenter.fullName,
-                        status = carpenter.status.name,
+                        status = carpenter.status?.name ?: "ACTIVE",
                     )
                 }
                 Result.Success(data)
             } else {
-                Result.Error(response.body()?.error ?: "OTP verification failed")
+                Result.Error(body?.error?.message ?: "OTP verification failed")
             }
         } catch (e: Exception) {
             Result.Error(e.message ?: "Network error")
         }
     }
 
-    suspend fun registerCarpenter(request: RegisterCarpenterRequest): Result<CarpenterProfile> {
+    suspend fun registerCarpenter(request: RegisterCarpenterRequest): Result<RegisterResponse> {
         return try {
             val token = sessionManager.authToken.firstOrNull() ?: return Result.Error("Not authenticated")
             val response = apiService.registerCarpenter("Bearer $token", request)
-            if (response.isSuccessful && response.body()?.success == true) {
-                val profile = response.body()!!.data!!
+            val body = response.body()
+            if (response.isSuccessful && body?.success == true) {
+                val data = body.data ?: return Result.Error("Registration failed")
+                val tokens = data.tokens ?: return Result.Error("Missing tokens")
+                val carpenter = data.carpenter ?: return Result.Error("Missing carpenter data")
                 sessionManager.saveSession(
-                    token = token,
-                    userId = profile.id,
-                    mobile = profile.mobile,
-                    name = profile.fullName,
-                    status = profile.status.name,
+                    accessToken = tokens.accessToken,
+                    refreshToken = tokens.refreshToken,
+                    userId = carpenter.id,
+                    mobile = carpenter.mobile,
+                    name = carpenter.fullName,
+                    status = carpenter.status?.name ?: "PENDING_BANK",
                 )
-                Result.Success(profile)
+                Result.Success(data)
             } else {
-                Result.Error(response.body()?.error ?: "Registration failed")
+                Result.Error(body?.error?.message ?: "Registration failed")
             }
         } catch (e: Exception) {
             Result.Error(e.message ?: "Network error")
@@ -84,10 +92,29 @@ class AuthRepository @Inject constructor(
         return try {
             val token = sessionManager.authToken.firstOrNull() ?: return Result.Error("Not authenticated")
             val response = apiService.submitBankAccount("Bearer $token", request)
-            if (response.isSuccessful && response.body()?.success == true) {
-                Result.Success(response.body()!!.data!!)
+            val body = response.body()
+            if (response.isSuccessful && body?.success == true) {
+                sessionManager.updateStatus("PENDING_APPROVAL")
+                body.data?.let { Result.Success(it) } ?: Result.Error("Failed to submit bank account")
             } else {
-                Result.Error(response.body()?.error ?: "Failed to submit bank account")
+                Result.Error(body?.error?.message ?: "Failed to submit bank account")
+            }
+        } catch (e: Exception) {
+            Result.Error(e.message ?: "Network error")
+        }
+    }
+
+    suspend fun refreshTokens(): Result<Unit> {
+        return try {
+            val token = sessionManager.refreshToken.firstOrNull() ?: return Result.Error("No refresh token")
+            val response = apiService.refreshToken(RefreshTokenRequest(token))
+            val body = response.body()
+            if (response.isSuccessful && body?.success == true) {
+                val tokens = body.data ?: return Result.Error("Token refresh failed")
+                sessionManager.saveTokens(tokens.accessToken, tokens.refreshToken)
+                Result.Success(Unit)
+            } else {
+                Result.Error(body?.error?.message ?: "Token refresh failed")
             }
         } catch (e: Exception) {
             Result.Error(e.message ?: "Network error")

@@ -34,14 +34,22 @@ class ReimbursementViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(ReimbursementUiState())
     val uiState: StateFlow<ReimbursementUiState> = _uiState.asStateFlow()
 
-    init { loadReimbursements() }
+    init {
+        loadReimbursements()
+        viewModelScope.launch {
+            when (val r = repository.getProfile()) {
+                is Result.Success -> _uiState.update { it.copy(availablePoints = r.data.walletPoints) }
+                else -> Unit
+            }
+        }
+    }
 
     private fun loadReimbursements(from: String? = null, to: String? = null) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
-            when (val result = repository.getReimbursements(from, to)) {
+            when (val result = repository.getReimbursements(fromDate = from, toDate = to)) {
                 is Result.Success -> {
-                    val list = result.data
+                    val list = result.data.items
                     val approved = list.filter { it.status == ReimbursementStatus.APPROVED }
                     _uiState.update {
                         it.copy(
@@ -72,10 +80,14 @@ class ReimbursementViewModel @Inject constructor(
         }
     }
 
+    fun consumeSuccessMessage() {
+        _uiState.update { it.copy(successMessage = null) }
+    }
+
     fun onFilterSelected(filter: String) {
         _uiState.update { it.copy(selectedFilter = filter) }
         val (from, to) = getDateRange(filter)
-        loadReimbursements(from, to)
+        loadReimbursements(from = from, to = to)
     }
 
     private fun getDateRange(filter: String): Pair<String?, String?> {

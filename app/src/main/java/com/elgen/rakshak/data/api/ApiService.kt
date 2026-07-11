@@ -123,60 +123,19 @@ interface ApiService {
         @Header("Authorization") token: String,
     ): Response<ApiResponse<HomeStats>>
 
-    // ── Admin Auth ────────────────────────────────────────────────────────────
+    // ── Device Token ──────────────────────────────────────────────────────────
 
-    @POST("admin/auth/login")
-    suspend fun adminLogin(
-        @Body request: AdminLoginRequest,
-    ): Response<ApiResponse<AdminLoginResponse>>
-
-    // ── Admin Dashboard ───────────────────────────────────────────────────────
-
-    @GET("admin/dashboard")
-    suspend fun getAdminDashboard(
+    @POST("notifications/firebase-token")
+    suspend fun registerDeviceToken(
         @Header("Authorization") token: String,
-    ): Response<ApiResponse<AdminDashboard>>
+        @Body request: DeviceTokenRequest,
+    ): Response<ApiResponse<Unit>>
 
-    @GET("admin/profile")
-    suspend fun getAdminProfile(
+    // ── Change Requests (Carpenter) ───────────────────────────────────────────
+
+    @POST("change-requests")
+    suspend fun submitChangeRequest(
         @Header("Authorization") token: String,
-    ): Response<ApiResponse<AdminProfile>>
-
-    // ── Admin Change Requests ─────────────────────────────────────────────────
-
-    @GET("admin/change-requests")
-    suspend fun getChangeRequests(
-        @Header("Authorization") token: String,
-        @Query("page") page: Int = 1,
-        @Query("limit") limit: Int = 20,
-        @Query("status") status: String? = null,
-        @Query("type") type: String? = null,
-    ): Response<ApiResponse<PaginatedResponse<AdminChangeRequest>>>
-
-    @PATCH("admin/change-requests/{id}")
-    suspend fun actionChangeRequest(
-        @Header("Authorization") token: String,
-        @Path("id") id: String,
-        @Body request: ChangeRequestActionRequest,
-    ): Response<ApiResponse<AdminChangeRequest>>
-
-    // ── Admin Reimbursements ──────────────────────────────────────────────────
-
-    @GET("admin/reimbursements")
-    suspend fun getAdminReimbursements(
-        @Header("Authorization") token: String,
-        @Query("page") page: Int = 1,
-        @Query("limit") limit: Int = 20,
-        @Query("status") status: String? = null,
-        @Query("fromDate") fromDate: String? = null,
-        @Query("toDate") toDate: String? = null,
-        @Query("search") search: String? = null,
-    ): Response<ApiResponse<PaginatedResponse<AdminReimbursementItem>>>
-
-    @PATCH("admin/reimbursements/{id}")
-    suspend fun actionAdminReimbursement(
-        @Header("Authorization") token: String,
-        @Path("id") id: String,
-        @Body request: AdminReimbursementActionRequest,
-    ): Response<ApiResponse<AdminReimbursementItem>>
+        @Body request: CarpenterChangeRequestBody,
+    ): Response<ApiResponse<ChangeRequest>>
 }

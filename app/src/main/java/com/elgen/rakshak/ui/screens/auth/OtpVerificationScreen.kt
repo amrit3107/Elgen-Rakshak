@@ -42,9 +42,12 @@ fun OtpVerificationScreen(
     var otpValue by remember { mutableStateOf("") }
     var countdown by remember { mutableIntStateOf(30) }
     var canResend by remember { mutableStateOf(false) }
+    var resendTrigger by remember { mutableIntStateOf(0) }
 
-    // Countdown timer
-    LaunchedEffect(Unit) {
+    // Restartable countdown — key changes on each resend
+    LaunchedEffect(resendTrigger) {
+        countdown = 30
+        canResend = false
         while (countdown > 0) {
             delay(1000)
             countdown--
@@ -52,15 +55,20 @@ fun OtpVerificationScreen(
         canResend = true
     }
 
+    // Auto-submit when all 6 digits are entered
+    LaunchedEffect(otpValue) {
+        if (otpValue.length == 6 && !uiState.isLoading) {
+            viewModel.verifyOtp(otpValue)
+        }
+    }
+
     // Navigation after OTP verified
     LaunchedEffect(uiState.otpVerified) {
         if (uiState.otpVerified) {
-            if (uiState.isNewUser) {
-                onNavigateToRegister()
-            } else {
-                // Existing user — check account status from session
-                // Navigate appropriately; ViewModel can emit account status
-                onNavigateToMain()
+            when {
+                uiState.registrationRequired -> onNavigateToRegister()
+                uiState.accountStatus == AccountStatus.PENDING_BANK -> onNavigateToBankSetup()
+                else -> onNavigateToMain()
             }
         }
     }
@@ -191,8 +199,7 @@ fun OtpVerificationScreen(
                             TextButton(
                                 onClick = {
                                     viewModel.sendOtp()
-                                    countdown = 30
-                                    canResend = false
+                                    resendTrigger++
                                 },
                                 contentPadding = PaddingValues(0.dp),
                             ) {

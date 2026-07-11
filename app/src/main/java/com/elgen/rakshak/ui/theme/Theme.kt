@@ -66,7 +66,7 @@ private val ElgenDarkColorScheme = darkColorScheme(
 
 @Composable
 fun ElgenRakshakTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    darkTheme: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val colorScheme = if (darkTheme) ElgenDarkColorScheme else ElgenLightColorScheme

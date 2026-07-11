@@ -11,6 +11,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -66,6 +68,43 @@ fun WalletBadge(
     }
 }
 
+@Composable
+fun NotificationBell(
+    unreadCount: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    IconButton(onClick = onClick, modifier = modifier) {
+        Box {
+            Icon(
+                imageVector = Icons.Default.Notifications,
+                contentDescription = "Notifications",
+                tint = ElgenOnNavy,
+                modifier = Modifier.size(26.dp),
+            )
+            if (unreadCount > 0) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .size(16.dp)
+                        .clip(CircleShape)
+                        .background(ElgenError),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = if (unreadCount > 99) "99+" else unreadCount.toString(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White,
+                        fontSize = 8.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ElgenTopBar(
     title: String,
@@ -163,6 +202,7 @@ fun ElgenTextField(
     singleLine: Boolean = true,
     maxLines: Int = 1,
     placeholder: String? = null,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
 ) {
     Column(modifier = modifier) {
         OutlinedTextField(
@@ -177,14 +217,19 @@ fun ElgenTextField(
             leadingIcon = leadingIcon,
             singleLine = singleLine,
             maxLines = maxLines,
+            visualTransformation = visualTransformation,
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(12.dp),
             colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = ElgenOnBackground,
+                unfocusedTextColor = ElgenOnBackground,
                 focusedBorderColor = ElgenNavy,
                 unfocusedBorderColor = ElgenOutline,
                 errorBorderColor = ElgenError,
+                errorTextColor = ElgenOnBackground,
                 focusedLabelColor = ElgenNavy,
                 unfocusedLabelColor = ElgenOnSurfaceVariant,
+                cursorColor = ElgenNavy,
                 disabledContainerColor = ElgenSurfaceVariant,
                 disabledBorderColor = ElgenOutlineVariant,
                 disabledTextColor = ElgenSubText,
@@ -202,11 +247,12 @@ fun ElgenTextField(
 }
 
 @Composable
-fun StatusBadge(status: ReimbursementStatus) {
+fun StatusBadge(status: ReimbursementStatus?) {
     val (color, label) = when (status) {
         ReimbursementStatus.PENDING -> ElgenWarning to "Pending"
         ReimbursementStatus.APPROVED -> ElgenSuccess to "Approved"
         ReimbursementStatus.REJECTED -> ElgenError to "Rejected"
+        null -> ElgenSubText to "Unknown"
     }
     Surface(
         shape = RoundedCornerShape(20.dp),

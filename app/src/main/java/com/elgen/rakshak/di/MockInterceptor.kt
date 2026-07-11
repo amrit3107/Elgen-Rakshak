@@ -34,6 +34,7 @@ class MockInterceptor : Interceptor {
             path.contains("wallet")                      -> WALLET
             path.contains("reimbursements") && method == "POST" -> CREATE_REIMBURSEMENT
             path.contains("reimbursements")              -> REIMBURSEMENTS_LIST
+            path.contains("notifications/firebase-token")        -> REGISTER_DEVICE_TOKEN
             path.contains("notifications") && method == "PATCH" -> MARK_NOTIFICATION_READ
             path.contains("notifications")               -> NOTIFICATIONS_LIST
             path.contains("banners")                     -> BANNERS
@@ -388,6 +389,14 @@ class MockInterceptor : Interceptor {
                 "perPage": 20
               },
               "message": null,
+              "error": null
+            }"""
+
+        private const val REGISTER_DEVICE_TOKEN = """
+            {
+              "success": true,
+              "data": null,
+              "message": "Device token registered successfully",
               "error": null
             }"""
 

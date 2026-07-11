@@ -16,6 +16,7 @@ import javax.inject.Inject
 data class ScanHistoryUiState(
     val isLoading: Boolean = false,
     val scans: List<ScanRecord> = emptyList(),
+    val walletPoints: Int = 0,
     val error: String? = null,
 )
 
@@ -27,12 +28,20 @@ class ScanHistoryViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(ScanHistoryUiState())
     val uiState: StateFlow<ScanHistoryUiState> = _uiState.asStateFlow()
 
-    init { loadScans() }
+    init {
+        loadScans()
+        viewModelScope.launch {
+            when (val r = repository.getWallet()) {
+                is Result.Success -> _uiState.update { it.copy(walletPoints = r.data.totalPoints) }
+                else -> Unit
+            }
+        }
+    }
 
     fun loadScans(from: String? = null, to: String? = null) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
-            when (val result = repository.getScanHistory(from, to)) {
+            when (val result = repository.getScanHistory(fromDate = from, toDate = to)) {
                 is Result.Success -> _uiState.update { it.copy(isLoading = false, scans = result.data.items) }
                 is Result.Error -> _uiState.update { it.copy(isLoading = false, error = result.message) }
                 else -> Unit

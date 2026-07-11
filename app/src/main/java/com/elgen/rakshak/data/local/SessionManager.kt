@@ -8,6 +8,9 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
@@ -21,32 +24,59 @@ class SessionManager @Inject constructor(
 ) {
     private object Keys {
         val AUTH_TOKEN = stringPreferencesKey("auth_token")
+        val REFRESH_TOKEN = stringPreferencesKey("refresh_token")
         val USER_ID = stringPreferencesKey("user_id")
         val USER_MOBILE = stringPreferencesKey("user_mobile")
         val USER_NAME = stringPreferencesKey("user_name")
         val ACCOUNT_STATUS = stringPreferencesKey("account_status")
-        val OTP_SESSION_ID = stringPreferencesKey("otp_session_id")
     }
 
+    private val _logoutEvent = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val logoutEvent: SharedFlow<Unit> = _logoutEvent.asSharedFlow()
+
+    /** Called by TokenAuthenticator when a token refresh fails and the session must be force-cleared. */
+    fun triggerLogout() { _logoutEvent.tryEmit(Unit) }
+
     val authToken: Flow<String?> = context.dataStore.data.map { it[Keys.AUTH_TOKEN] }
+    val refreshToken: Flow<String?> = context.dataStore.data.map { it[Keys.REFRESH_TOKEN] }
     val userId: Flow<String?> = context.dataStore.data.map { it[Keys.USER_ID] }
     val userMobile: Flow<String?> = context.dataStore.data.map { it[Keys.USER_MOBILE] }
     val userName: Flow<String?> = context.dataStore.data.map { it[Keys.USER_NAME] }
     val accountStatus: Flow<String?> = context.dataStore.data.map { it[Keys.ACCOUNT_STATUS] }
 
+    /** Reads token + status in a single atomic DataStore snapshot — use for routing decisions. */
+    val sessionAuthState: Flow<Pair<String?, String?>> = context.dataStore.data.map { prefs ->
+        prefs[Keys.AUTH_TOKEN] to prefs[Keys.ACCOUNT_STATUS]
+    }
+
     suspend fun saveSession(
-        token: String,
+        accessToken: String,
+        refreshToken: String,
         userId: String,
         mobile: String,
         name: String,
         status: String,
     ) {
         context.dataStore.edit { prefs ->
-            prefs[Keys.AUTH_TOKEN] = token
+            prefs[Keys.AUTH_TOKEN] = accessToken
+            prefs[Keys.REFRESH_TOKEN] = refreshToken
             prefs[Keys.USER_ID] = userId
             prefs[Keys.USER_MOBILE] = mobile
             prefs[Keys.USER_NAME] = name
             prefs[Keys.ACCOUNT_STATUS] = status
+        }
+    }
+
+    /** Saves only the access token temporarily (e.g. otpToken during registration). */
+    suspend fun saveTemporaryToken(token: String) {
+        context.dataStore.edit { it[Keys.AUTH_TOKEN] = token }
+    }
+
+    /** Rotates both tokens after a refresh call. */
+    suspend fun saveTokens(accessToken: String, refreshToken: String) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.AUTH_TOKEN] = accessToken
+            prefs[Keys.REFRESH_TOKEN] = refreshToken
         }
     }
 
@@ -57,13 +87,6 @@ class SessionManager @Inject constructor(
     suspend fun updateName(name: String) {
         context.dataStore.edit { it[Keys.USER_NAME] = name }
     }
-
-    suspend fun saveOtpSessionId(sessionId: String) {
-        context.dataStore.edit { it[Keys.OTP_SESSION_ID] = sessionId }
-    }
-
-    suspend fun getOtpSessionId(): String? =
-        context.dataStore.data.first()[Keys.OTP_SESSION_ID]
 
     suspend fun clearSession() {
         context.dataStore.edit { it.clear() }

@@ -1,6 +1,7 @@
 package com.elgen.rakshak.ui.screens.profile
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -18,16 +19,20 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.elgen.rakshak.data.models.BankAccountStatus
-import com.elgen.rakshak.ui.components.ElgenTopBar
 import com.elgen.rakshak.ui.components.ElgenDivider
+import com.elgen.rakshak.ui.components.ElgenTopBar
+import com.elgen.rakshak.ui.components.GradientButton
 import com.elgen.rakshak.ui.theme.*
 
 @Composable
 fun ProfileScreen(
     onLogout: () -> Unit,
+    onNavigateToBankSetup: () -> Unit = {},
+    onNavigateToNotifications: () -> Unit = {},
     viewModel: ProfileViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -39,152 +44,56 @@ fun ProfileScreen(
         },
         containerColor = ElgenBackground,
     ) { padding ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState()),
+                .padding(padding),
         ) {
-            // Header card
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(ElgenNavy, ElgenNavyLight)))
-                    .padding(24.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(64.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.2f)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = uiState.profile?.fullName?.firstOrNull()?.uppercase() ?: "C",
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = Color.White,
-                            fontWeight = FontWeight.ExtraBold,
-                        )
-                    }
-                    Spacer(Modifier.width(16.dp))
-                    Column {
-                        Text(
-                            text = uiState.profile?.fullName ?: "Loading...",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Text(
-                            text = uiState.profile?.mobile?.let { "+91 $it" } ?: "",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.8f),
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        AccountStatusChip(status = uiState.profile?.status?.name ?: "")
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(16.dp))
-
-            // Personal Details Section
-            ProfileSectionCard(title = "Personal Details", icon = Icons.Default.Person) {
-                uiState.profile?.let { profile ->
-                    ProfileRow("Full Name", profile.fullName)
-                    ProfileRow("Mobile", "+91 ${profile.mobile}")
-                    profile.email?.let { ProfileRow("Email", it) }
-                    ProfileRow("Address", buildAddress(profile.addressLine1, profile.addressLine2, profile.city, profile.state, profile.pinCode))
-                } ?: run {
-                    CircularProgressIndicator(modifier = Modifier.padding(16.dp).size(24.dp), color = ElgenNavy)
-                }
-            }
-
-            Spacer(Modifier.height(12.dp))
-
-            // Bank Details Section
-            ProfileSectionCard(title = "Bank Details", icon = Icons.Default.AccountBalance) {
-                uiState.profile?.bankAccount?.let { bank ->
-                    ProfileRow("Account Number", bank.accountNumberMasked)
-                    ProfileRow("IFSC Code", bank.ifscCode)
-                    ProfileRow("Account Holder", bank.accountHolderName)
-
-                    Spacer(Modifier.height(8.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text("Status", style = MaterialTheme.typography.bodySmall, color = ElgenSubText)
-                        BankStatusChip(bank.status)
-                    }
-
-                    Spacer(Modifier.height(12.dp))
-                    OutlinedButton(
-                        onClick = { /* navigate to change request */ },
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = ElgenNavy),
-                    ) {
-                        Icon(Icons.Default.Edit, null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Request Account Change", style = MaterialTheme.typography.labelMedium)
-                    }
-                } ?: run {
-                    Text(
-                        text = "No bank account linked",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = ElgenSubText,
-                        modifier = Modifier.padding(vertical = 8.dp),
+            when {
+                uiState.isLoading -> {
+                    CircularProgressIndicator(
+                        modifier = Modifier.align(Alignment.Center),
+                        color = ElgenNavy,
                     )
-                    Spacer(Modifier.height(8.dp))
-                    Button(
-                        onClick = { /* navigate to bank setup */ },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = ElgenNavy),
+                }
+
+                uiState.error != null && uiState.profile == null -> {
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .padding(32.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Icon(Icons.Default.Add, null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Add Bank Account", style = MaterialTheme.typography.labelMedium)
+                        Icon(
+                            Icons.Default.WifiOff,
+                            contentDescription = null,
+                            tint = ElgenSubText,
+                            modifier = Modifier.size(48.dp),
+                        )
+                        Text(
+                            text = uiState.error!!,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = ElgenSubText,
+                            textAlign = TextAlign.Center,
+                        )
+                        GradientButton(
+                            text = "Retry",
+                            onClick = viewModel::loadProfile,
+                            modifier = Modifier.fillMaxWidth(0.5f),
+                        )
                     }
                 }
+
+                else -> {
+                    ProfileContent(
+                        uiState = uiState,
+                        onLogoutClick = { showLogoutDialog = true },
+                        onNavigateToBankSetup = onNavigateToBankSetup,
+                        onNavigateToNotifications = onNavigateToNotifications,
+                    )
+                }
             }
-
-            Spacer(Modifier.height(12.dp))
-
-            // Actions Section
-            ProfileSectionCard(title = "Account", icon = Icons.Default.Settings) {
-                ProfileActionRow(
-                    icon = Icons.Default.Notifications,
-                    label = "Notifications",
-                    onClick = {},
-                )
-                ElgenDivider(modifier = Modifier.padding(vertical = 2.dp))
-                ProfileActionRow(
-                    icon = Icons.Default.Help,
-                    label = "Help & Support",
-                    onClick = {},
-                )
-                ElgenDivider(modifier = Modifier.padding(vertical = 2.dp))
-                ProfileActionRow(
-                    icon = Icons.Default.Logout,
-                    label = "Logout",
-                    onClick = { showLogoutDialog = true },
-                    tint = ElgenError,
-                )
-                ElgenDivider(modifier = Modifier.padding(vertical = 2.dp))
-                ProfileActionRow(
-                    icon = Icons.Default.DeleteOutline,
-                    label = "Delete Account",
-                    onClick = {},
-                    tint = ElgenSubText,
-                    enabled = false,
-                    subtitle = "Contact support to delete your account",
-                )
-            }
-
-            Spacer(Modifier.height(24.dp))
         }
     }
 
@@ -212,6 +121,170 @@ fun ProfileScreen(
             },
             containerColor = ElgenSurface,
         )
+    }
+}
+
+@Composable
+private fun ProfileContent(
+    uiState: ProfileUiState,
+    onLogoutClick: () -> Unit,
+    onNavigateToBankSetup: () -> Unit,
+    onNavigateToNotifications: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState()),
+    ) {
+        // Header card
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Brush.verticalGradient(listOf(ElgenNavy, ElgenNavyLight)))
+                .padding(24.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(64.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.2f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = uiState.profile?.fullName?.firstOrNull()?.uppercase() ?: "C",
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = Color.White,
+                        fontWeight = FontWeight.ExtraBold,
+                    )
+                }
+                Spacer(Modifier.width(16.dp))
+                Column {
+                    Text(
+                        text = uiState.profile?.fullName ?: "",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = uiState.profile?.mobile?.let { "+91 $it" } ?: "",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.White.copy(alpha = 0.8f),
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    AccountStatusChip(status = uiState.profile?.status?.name ?: "")
+                }
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        // Personal Details
+        ProfileSectionCard(title = "Personal Details", icon = Icons.Default.Person) {
+            uiState.profile?.let { profile ->
+                ProfileRow("Full Name", profile.fullName)
+                ProfileRow("Mobile", "+91 ${profile.mobile}")
+                profile.email?.takeIf { it.isNotBlank() }?.let { ProfileRow("Email", it) }
+                if (!profile.addressLine1.isNullOrBlank()) {
+                    ProfileRow(
+                        "Address",
+                        buildAddress(profile.addressLine1, profile.addressLine2, profile.city, profile.state, profile.pinCode),
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+
+        // Bank Details
+        ProfileSectionCard(title = "Bank Details", icon = Icons.Default.AccountBalance) {
+            uiState.profile?.bankAccount?.let { bank ->
+                ProfileRow("Account Number", bank.accountNumberMasked)
+                ProfileRow("IFSC Code", bank.ifscCode)
+                ProfileRow("Account Holder", bank.accountHolderName)
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("Status", style = MaterialTheme.typography.bodySmall, color = ElgenSubText)
+                    BankStatusChip(bank.status)
+                }
+                Spacer(Modifier.height(12.dp))
+                OutlinedButton(
+                    onClick = {},
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, ElgenNavy),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = ElgenNavy),
+                ) {
+                    Icon(Icons.Default.Edit, null, modifier = Modifier.size(16.dp), tint = ElgenNavy)
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        "Request Account Change",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = ElgenNavy,
+                    )
+                }
+            } ?: run {
+                Text(
+                    text = "No bank account linked",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = ElgenSubText,
+                    modifier = Modifier.padding(vertical = 8.dp),
+                )
+                Spacer(Modifier.height(8.dp))
+                Button(
+                    onClick = onNavigateToBankSetup,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = ElgenNavy,
+                        contentColor = ElgenOnNavy,
+                    ),
+                ) {
+                    Icon(Icons.Default.Add, null, modifier = Modifier.size(16.dp), tint = ElgenOnNavy)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Add Bank Account", style = MaterialTheme.typography.labelMedium, color = ElgenOnNavy)
+                }
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+
+        // Account Actions
+        ProfileSectionCard(title = "Account", icon = Icons.Default.Settings) {
+            ProfileActionRow(
+                icon = Icons.Default.Notifications,
+                label = "Notifications",
+                onClick = onNavigateToNotifications,
+            )
+            ElgenDivider(modifier = Modifier.padding(vertical = 2.dp))
+            ProfileActionRow(
+                icon = Icons.Default.Help,
+                label = "Help & Support",
+                onClick = {},
+            )
+            ElgenDivider(modifier = Modifier.padding(vertical = 2.dp))
+            ProfileActionRow(
+                icon = Icons.Default.Logout,
+                label = "Logout",
+                onClick = onLogoutClick,
+                tint = ElgenError,
+            )
+            ElgenDivider(modifier = Modifier.padding(vertical = 2.dp))
+            ProfileActionRow(
+                icon = Icons.Default.DeleteOutline,
+                label = "Delete Account",
+                onClick = {},
+                tint = ElgenSubText,
+                enabled = false,
+                subtitle = "Contact support to delete your account",
+            )
+        }
+
+        Spacer(Modifier.height(24.dp))
     }
 }
 
@@ -283,7 +356,12 @@ private fun ProfileActionRow(
         Icon(icon, null, tint = if (enabled) tint else ElgenSubText, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(label, style = MaterialTheme.typography.bodyMedium, color = if (enabled) tint else ElgenSubText, fontWeight = FontWeight.Medium)
+            Text(
+                label,
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (enabled) tint else ElgenSubText,
+                fontWeight = FontWeight.Medium,
+            )
             subtitle?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = ElgenSubText)
             }
@@ -335,10 +413,12 @@ private fun BankStatusChip(status: BankAccountStatus) {
     }
 }
 
-private fun buildAddress(line1: String, line2: String?, city: String, state: String, pin: String): String {
+private fun buildAddress(line1: String?, line2: String?, city: String?, state: String?, pin: String?): String {
     return buildString {
-        append(line1)
+        if (!line1.isNullOrBlank()) append(line1)
         if (!line2.isNullOrBlank()) append(", $line2")
-        append(", $city, $state - $pin")
+        if (!city.isNullOrBlank()) append(", $city")
+        if (!state.isNullOrBlank()) append(", $state")
+        if (!pin.isNullOrBlank()) append(" - $pin")
     }
 }

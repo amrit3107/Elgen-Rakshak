@@ -5,7 +5,10 @@ import androidx.lifecycle.viewModelScope
 import com.elgen.rakshak.data.local.SessionManager
 import com.elgen.rakshak.data.models.*
 import com.elgen.rakshak.data.repository.AuthRepository
+import com.elgen.rakshak.data.repository.MainRepository
 import com.elgen.rakshak.data.repository.Result
+import com.google.firebase.ktx.Firebase
+import com.google.firebase.messaging.ktx.messaging
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -20,9 +23,10 @@ data class AuthUiState(
     val mobile: String = "",
 
     // OTP
-    val otpSessionId: String = "",
+    val otpSent: Boolean = false,
     val otpVerified: Boolean = false,
-    val isNewUser: Boolean = false,
+    val registrationRequired: Boolean = false,
+    val accountStatus: AccountStatus? = null,
 
     // Registration form
     val fullName: String = "",
@@ -45,6 +49,7 @@ data class AuthUiState(
     val mobileError: String? = null,
     val fullNameError: String? = null,
     val addressError: String? = null,
+    val cityError: String? = null,
     val pinCodeError: String? = null,
     val bankAccountError: String? = null,
     val bankIfscError: String? = null,
@@ -54,6 +59,7 @@ data class AuthUiState(
 class AuthViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     private val sessionManager: SessionManager,
+    private val mainRepository: MainRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AuthUiState())
@@ -74,12 +80,8 @@ class AuthViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
             when (val result = authRepository.sendOtp(mobile)) {
-                is Result.Success -> _uiState.update {
-                    it.copy(isLoading = false, otpSessionId = result.data.sessionId)
-                }
-                is Result.Error -> _uiState.update {
-                    it.copy(isLoading = false, error = result.message)
-                }
+                is Result.Success -> _uiState.update { it.copy(isLoading = false, otpSent = true) }
+                is Result.Error -> _uiState.update { it.copy(isLoading = false, error = result.message) }
                 else -> Unit
             }
         }
@@ -92,11 +94,16 @@ class AuthViewModel @Inject constructor(
                 is Result.Success -> {
                     val data = result.data
                     val carpenter = data.carpenter
+                    if (!data.registrationRequired) {
+                        // Existing user just logged in — register device token now
+                        registerFcmToken()
+                    }
                     _uiState.update {
                         it.copy(
                             isLoading = false,
                             otpVerified = true,
-                            isNewUser = data.isNewUser,
+                            registrationRequired = data.registrationRequired,
+                            accountStatus = carpenter?.status,
                             fullName = carpenter?.fullName ?: "",
                             email = carpenter?.email ?: "",
                         )
@@ -115,7 +122,7 @@ class AuthViewModel @Inject constructor(
     fun onEmailChanged(v: String) = _uiState.update { it.copy(email = v) }
     fun onAddressLine1Changed(v: String) = _uiState.update { it.copy(addressLine1 = v, addressError = null) }
     fun onAddressLine2Changed(v: String) = _uiState.update { it.copy(addressLine2 = v) }
-    fun onCityChanged(v: String) = _uiState.update { it.copy(city = v) }
+    fun onCityChanged(v: String) = _uiState.update { it.copy(city = v, cityError = null) }
     fun onStateChanged(v: String) = _uiState.update { it.copy(state = v) }
     fun onPinCodeChanged(v: String) {
         if (v.length <= 6) _uiState.update { it.copy(pinCode = v, pinCodeError = null) }
@@ -130,6 +137,10 @@ class AuthViewModel @Inject constructor(
         }
         if (state.addressLine1.isBlank()) {
             _uiState.update { it.copy(addressError = "Address is required") }
+            hasError = true
+        }
+        if (state.city.isBlank()) {
+            _uiState.update { it.copy(cityError = "City is required") }
             hasError = true
         }
         if (state.pinCode.length != 6) {
@@ -151,7 +162,11 @@ class AuthViewModel @Inject constructor(
                 pinCode = state.pinCode,
             )
             when (val result = authRepository.registerCarpenter(request)) {
-                is Result.Success -> _uiState.update { it.copy(isLoading = false, registrationSuccess = true) }
+                is Result.Success -> {
+                    // New carpenter just registered — register device token now
+                    registerFcmToken()
+                    _uiState.update { it.copy(isLoading = false, registrationSuccess = true) }
+                }
                 is Result.Error -> _uiState.update { it.copy(isLoading = false, error = result.message) }
                 else -> Unit
             }
@@ -197,6 +212,12 @@ class AuthViewModel @Inject constructor(
     }
 
     fun clearError() = _uiState.update { it.copy(error = null) }
+
+    private fun registerFcmToken() {
+        Firebase.messaging.token.addOnSuccessListener { fcmToken ->
+            viewModelScope.launch { mainRepository.registerDeviceToken(fcmToken) }
+        }
+    }
 
     private fun isValidMobile(mobile: String) = mobile.matches(Regex("[6-9]\\d{9}"))
 }

@@ -2,17 +2,17 @@ package com.elgen.rakshak.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Brand Primary — deep navy blue
-val ElgenNavy = Color(0xFF1A3C6B)
-val ElgenNavyDark = Color(0xFF0D2341)
-val ElgenNavyLight = Color(0xFF2E5FA3)
-val ElgenNavyContainer = Color(0xFFD6E4F7)
+// Brand Primary — Elgen olive green (from logo)
+val ElgenNavy = Color(0xFF4C5E12)
+val ElgenNavyDark = Color(0xFF313C0B)
+val ElgenNavyLight = Color(0xFF5E7416)
+val ElgenNavyContainer = Color(0xFFECF1DA)
 
-// Brand Accent — warm amber/orange
-val ElgenAmber = Color(0xFFE8750A)
-val ElgenAmberDark = Color(0xFFB85A05)
-val ElgenAmberLight = Color(0xFFFF9A3C)
-val ElgenAmberContainer = Color(0xFFFFEDD5)
+// Brand Accent — Elgen brown (from logo)
+val ElgenAmber = Color(0xFF8A460F)
+val ElgenAmberDark = Color(0xFF5C2F0A)
+val ElgenAmberLight = Color(0xFFB85E14)
+val ElgenAmberContainer = Color(0xFFF4EAE1)
 
 // Status colours
 val ElgenSuccess = Color(0xFF2E7D32)
@@ -38,8 +38,8 @@ val ElgenOnSurfaceVariant = Color(0xFF495057)
 val ElgenSubText = Color(0xFF8A9BB0)
 
 // Gradient stops
-val GradientStart = Color(0xFF1A3C6B)
-val GradientEnd = Color(0xFF2E5FA3)
+val GradientStart = Color(0xFF4C5E12)
+val GradientEnd = Color(0xFF5E7416)
 
 // Point badge
 val PointBadge = Color(0xFFFFD700)

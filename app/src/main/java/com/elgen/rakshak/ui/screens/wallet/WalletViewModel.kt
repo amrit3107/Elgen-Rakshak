@@ -39,12 +39,13 @@ class WalletViewModel @Inject constructor(
             when (val result = repository.getWallet(from, to)) {
                 is Result.Success -> {
                     val wallet = result.data
-                    val filteredTotal = wallet.credits.sumOf { it.points }
+                    val credits = wallet.credits ?: emptyList()
+                    val filteredTotal = credits.sumOf { it.points }
                     _uiState.update {
                         it.copy(
                             isLoading = false,
                             wallet = wallet,
-                            credits = wallet.credits,
+                            credits = credits,
                             filteredTotal = filteredTotal,
                         )
                     }

@@ -222,13 +222,13 @@ private fun WalletCreditItem(credit: WalletCredit) {
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = credit.productName,
+                    text = credit.productName ?: "",
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Medium,
                     color = ElgenOnBackground,
                 )
                 Text(
-                    text = credit.date,
+                    text = credit.date ?: "",
                     style = MaterialTheme.typography.bodySmall,
                     color = ElgenSubText,
                 )

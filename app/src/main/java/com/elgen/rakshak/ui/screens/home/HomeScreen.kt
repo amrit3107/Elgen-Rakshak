@@ -32,6 +32,7 @@ import coil.compose.AsyncImage
 import com.elgen.rakshak.data.models.Banner
 import com.elgen.rakshak.ui.components.ElgenTopBar
 import com.elgen.rakshak.ui.components.KpiCard
+import com.elgen.rakshak.ui.components.NotificationBell
 import com.elgen.rakshak.ui.components.SectionHeader
 import com.elgen.rakshak.ui.theme.*
 import kotlinx.coroutines.delay
@@ -44,8 +45,14 @@ fun HomeScreen(
     onNavigateToHistory: () -> Unit,
     onNavigateToWallet: () -> Unit,
     onNavigateToReimbursements: () -> Unit,
+    onNavigateToNotifications: () -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsState()
+
+    // Re-fetch every time Home becomes the active screen again (tab switch, back navigation, app resume).
+    LaunchedEffect(Unit) {
+        viewModel.loadData()
+    }
 
     Scaffold(
         topBar = {
@@ -53,6 +60,12 @@ fun HomeScreen(
                 title = "Elgen Rakshak",
                 walletPoints = uiState.walletPoints,
                 onWalletClick = onNavigateToWallet,
+                actions = {
+                    NotificationBell(
+                        unreadCount = uiState.unreadNotificationCount,
+                        onClick = onNavigateToNotifications,
+                    )
+                },
             )
         },
         containerColor = ElgenBackground,
@@ -305,7 +318,7 @@ private fun WalletHighlightCard(
                         color = Color.White,
                     )
                     Text(
-                        text = "≈ ₹${"%.0f".format(points * 0.25)}",
+                        text = "≈ ₹${"%.0f".format(points.toDouble())}",
                         style = MaterialTheme.typography.bodySmall,
                         color = Color.White.copy(alpha = 0.8f),
                     )

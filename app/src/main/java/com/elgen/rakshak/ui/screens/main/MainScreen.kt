@@ -1,6 +1,12 @@
 package com.elgen.rakshak.ui.screens.main
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -14,6 +20,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -22,6 +29,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.elgen.rakshak.ui.navigation.AppViewModel
 import com.elgen.rakshak.ui.screens.home.HomeScreen
 import com.elgen.rakshak.ui.screens.home.HomeViewModel
 import com.elgen.rakshak.ui.screens.profile.ProfileScreen
@@ -43,25 +51,48 @@ private val mainNavItems = listOf(
     MainNavItem("profile", "Profile", Icons.Filled.Person, Icons.Filled.Person),
 )
 
+private val mainNavRoutes = mainNavItems.map { it.route }.toSet()
+
 @Composable
-fun MainScreen(onLogout: () -> Unit) {
+fun MainScreen(onLogout: () -> Unit, onNavigateToBankSetup: () -> Unit = {}) {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
 
+    val appViewModel: AppViewModel = hiltViewModel()
+    val deepLinkRoute by appViewModel.deepLinkRoute.collectAsState()
+    LaunchedEffect(deepLinkRoute) {
+        val route = deepLinkRoute ?: return@LaunchedEffect
+        when (route) {
+            "profile" -> navController.navigate(route) {
+                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                launchSingleTop = true
+                restoreState = true
+            }
+            else -> navController.navigate(route) { launchSingleTop = true }
+        }
+        appViewModel.clearDeepLink()
+    }
+
     Scaffold(
         bottomBar = {
-            ElgenBottomNavBar(
-                items = mainNavItems,
-                currentRoute = currentDestination?.route,
-                onItemSelected = { item ->
-                    navController.navigate(item.route) {
-                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
-                },
-            )
+            AnimatedVisibility(
+                visible = currentDestination?.route in mainNavRoutes,
+                enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+                exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
+            ) {
+                ElgenBottomNavBar(
+                    items = mainNavItems,
+                    currentRoute = currentDestination?.route,
+                    onItemSelected = { item ->
+                        navController.navigate(item.route) {
+                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                )
+            }
         },
         containerColor = ElgenBackground,
     ) { innerPadding ->
@@ -78,6 +109,7 @@ fun MainScreen(onLogout: () -> Unit) {
                     onNavigateToHistory = { navController.navigate("history") },
                     onNavigateToWallet = { navController.navigate("wallet") },
                     onNavigateToReimbursements = { navController.navigate("reimbursement") },
+                    onNavigateToNotifications = { navController.navigate("notifications") },
                 )
             }
             composable("scan") {
@@ -87,7 +119,11 @@ fun MainScreen(onLogout: () -> Unit) {
                 ScanHistoryScreen()
             }
             composable("profile") {
-                ProfileScreen(onLogout = onLogout)
+                ProfileScreen(
+                    onLogout = onLogout,
+                    onNavigateToBankSetup = onNavigateToBankSetup,
+                    onNavigateToNotifications = { navController.navigate("notifications") },
+                )
             }
             composable("wallet") {
                 com.elgen.rakshak.ui.screens.wallet.WalletScreen(
@@ -95,7 +131,16 @@ fun MainScreen(onLogout: () -> Unit) {
                 )
             }
             composable("reimbursement") {
-                com.elgen.rakshak.ui.screens.reimbursement.ReimbursementScreen()
+                com.elgen.rakshak.ui.screens.reimbursement.ReimbursementScreen(
+                    onRequestRaised = {
+                        navController.popBackStack("home", inclusive = false)
+                    },
+                )
+            }
+            composable("notifications") {
+                com.elgen.rakshak.ui.screens.notifications.NotificationsScreen(
+                    onBack = { navController.popBackStack() },
+                )
             }
         }
     }
@@ -129,6 +174,10 @@ fun ElgenBottomNavBar(
                         text = item.label,
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Clip,
+                        modifier = Modifier.basicMarquee(),
                     )
                 },
                 colors = NavigationBarItemDefaults.colors(

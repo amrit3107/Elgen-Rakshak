@@ -1,5 +1,6 @@
 package com.elgen.rakshak.ui.screens.auth
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -15,6 +16,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -22,6 +24,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.elgen.rakshak.R
 import com.elgen.rakshak.ui.components.ElgenTextField
 import com.elgen.rakshak.ui.components.GradientButton
 import com.elgen.rakshak.ui.theme.*
@@ -65,21 +68,14 @@ fun LoginScreen(
                     .padding(top = 72.dp, bottom = 40.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                // Logo container
-                Box(
+                // Logo
+                Image(
+                    painter = painterResource(id = R.drawable.logo_elgen),
+                    contentDescription = "Elgen Rakshak",
                     modifier = Modifier
-                        .size(88.dp)
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(Color.White.copy(alpha = 0.15f)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = "ER",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = Color.White,
-                        fontWeight = FontWeight.ExtraBold,
-                    )
-                }
+                        .size(96.dp)
+                        .clip(RoundedCornerShape(24.dp)),
+                )
                 Spacer(Modifier.height(20.dp))
                 Text(
                     text = "Elgen Rakshak",

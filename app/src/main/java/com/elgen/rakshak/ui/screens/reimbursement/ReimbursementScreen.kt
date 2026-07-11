@@ -1,5 +1,6 @@
 package com.elgen.rakshak.ui.screens.reimbursement
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -14,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -25,13 +27,35 @@ import com.elgen.rakshak.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ReimbursementScreen(viewModel: ReimbursementViewModel = hiltViewModel()) {
+fun ReimbursementScreen(
+    viewModel: ReimbursementViewModel = hiltViewModel(),
+    onRequestRaised: () -> Unit = {},
+) {
     val uiState by viewModel.uiState.collectAsState()
     var showRaiseDialog by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+
+    LaunchedEffect(uiState.successMessage) {
+        val message = uiState.successMessage ?: return@LaunchedEffect
+        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        viewModel.consumeSuccessMessage()
+        onRequestRaised()
+    }
 
     Scaffold(
         topBar = {
-            ElgenTopBar(title = "Reimbursements", walletPoints = 0)
+            ElgenTopBar(title = "Reimbursements", walletPoints = uiState.availablePoints)
+        },
+        floatingActionButton = {
+            if (uiState.availablePoints > 0) {
+                ExtendedFloatingActionButton(
+                    onClick = { showRaiseDialog = true },
+                    containerColor = ElgenAmber,
+                    contentColor = Color.White,
+                    icon = { Icon(Icons.Default.RequestPage, contentDescription = null) },
+                    text = { Text("Raise Request", fontWeight = FontWeight.SemiBold) },
+                )
+            }
         },
         containerColor = ElgenBackground,
     ) { padding ->
@@ -187,7 +211,7 @@ private fun ReimbursementItem(reimbursement: Reimbursement) {
                     Icon(Icons.Default.DateRange, null, tint = ElgenSubText, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(4.dp))
                     Text(
-                        text = "Raised: ${formatDate(reimbursement.createdAt)}",
+                        text = "Raised: ${formatDate(reimbursement.createdAt ?: "")}",
                         style = MaterialTheme.typography.bodySmall,
                         color = ElgenSubText,
                     )
@@ -268,7 +292,7 @@ private fun RaiseReimbursementDialog(
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    text = "= ₹${"%.2f".format(availablePoints * 0.25)}",
+                    text = "= ₹${"%.0f".format(availablePoints.toDouble())}",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.ExtraBold,
                     color = ElgenAmber,

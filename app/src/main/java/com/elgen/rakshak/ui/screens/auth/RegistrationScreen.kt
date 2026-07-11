@@ -79,6 +79,7 @@ fun RegistrationScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .imePadding()
                 .verticalScroll(rememberScrollState()),
         ) {
             // Progress indicator
@@ -140,12 +141,13 @@ fun RegistrationScreen(
                     ),
                 )
 
-                // Mobile (read-only)
+                // Mobile (prefilled, non-editable)
                 ElgenTextField(
-                    value = "+91 ${uiState.mobile}",
+                    value = if (uiState.mobile.isNotBlank()) "+91 ${uiState.mobile}" else "",
                     onValueChange = {},
                     label = "Mobile Number",
                     enabled = false,
+                    placeholder = "+91 XXXXXXXXXX",
                 )
 
                 // Email
@@ -199,6 +201,8 @@ fun RegistrationScreen(
                         onValueChange = viewModel::onCityChanged,
                         label = "City *",
                         modifier = Modifier.weight(1f),
+                        isError = uiState.cityError != null,
+                        errorMessage = uiState.cityError,
                         keyboardOptions = KeyboardOptions(
                             capitalization = KeyboardCapitalization.Words,
                             imeAction = ImeAction.Next,
@@ -224,35 +228,41 @@ fun RegistrationScreen(
                     onExpandedChange = { showStateDropdown = it },
                 ) {
                     OutlinedTextField(
-                        value = uiState.state.ifBlank { "Select State *" },
+                        value = uiState.state,
                         onValueChange = {},
                         readOnly = true,
                         label = { Text("State *") },
+                        placeholder = { Text("Select state", color = ElgenSubText) },
                         trailingIcon = {
-                            Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = ElgenNavy)
+                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = showStateDropdown)
                         },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .menuAnchor(),
+                            .menuAnchor(MenuAnchorType.PrimaryNotEditable, enabled = true),
                         shape = RoundedCornerShape(12.dp),
                         colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = ElgenOnBackground,
+                            unfocusedTextColor = ElgenOnBackground,
                             focusedBorderColor = ElgenNavy,
                             unfocusedBorderColor = ElgenOutline,
                             focusedLabelColor = ElgenNavy,
+                            unfocusedLabelColor = ElgenOnSurfaceVariant,
                         ),
                     )
                     ExposedDropdownMenu(
                         expanded = showStateDropdown,
                         onDismissRequest = { showStateDropdown = false },
                         modifier = Modifier.heightIn(max = 280.dp),
+                        containerColor = ElgenSurface,
                     ) {
                         indianStates.forEach { state ->
                             DropdownMenuItem(
                                 text = {
                                     Text(
-                                        state,
+                                        text = state,
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = if (state == uiState.state) ElgenNavy else ElgenOnBackground,
+                                        fontWeight = if (state == uiState.state) FontWeight.SemiBold else FontWeight.Normal,
                                     )
                                 },
                                 onClick = {

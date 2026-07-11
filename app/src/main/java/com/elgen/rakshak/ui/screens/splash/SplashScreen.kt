@@ -2,6 +2,7 @@ package com.elgen.rakshak.ui.screens.splash
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -15,13 +16,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.elgen.rakshak.R
 import com.elgen.rakshak.ui.theme.*
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 
 @Composable
 fun SplashScreen(
@@ -45,26 +49,19 @@ fun SplashScreen(
     )
 
     LaunchedEffect(Unit) {
-        delay(200)
+        delay(300)
         visible = true
-        delay(2000)
-        when (authState) {
+        // Wait for auth state to be definitively resolved (not LOADING)
+        val resolved = snapshotFlow { authState }
+            .filter { it != SplashAuthState.LOADING }
+            .first()
+        // Ensure the splash shows for at least 1.5 s total
+        delay(1200)
+        when (resolved) {
             SplashAuthState.NOT_LOGGED_IN -> onNavigateToLogin()
             SplashAuthState.PENDING_BANK -> onNavigateToBankSetup()
             SplashAuthState.ACTIVE -> onNavigateToMain()
-            SplashAuthState.LOADING -> { /* wait */ }
-        }
-    }
-
-    LaunchedEffect(authState) {
-        if (authState != SplashAuthState.LOADING && visible) {
-            delay(500)
-            when (authState) {
-                SplashAuthState.NOT_LOGGED_IN -> onNavigateToLogin()
-                SplashAuthState.PENDING_BANK -> onNavigateToBankSetup()
-                SplashAuthState.ACTIVE -> onNavigateToMain()
-                else -> Unit
-            }
+            SplashAuthState.LOADING -> Unit
         }
     }
 
@@ -96,20 +93,13 @@ fun SplashScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             // Logo
-            Box(
+            Image(
+                painter = painterResource(id = R.drawable.logo_elgen),
+                contentDescription = "Elgen Rakshak",
                 modifier = Modifier
-                    .size(104.dp)
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(Color.White.copy(alpha = 0.15f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = "ER",
-                    fontSize = 40.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = Color.White,
-                )
-            }
+                    .size(160.dp)
+                    .clip(RoundedCornerShape(28.dp)),
+            )
 
             Spacer(Modifier.height(28.dp))
 

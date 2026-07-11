@@ -45,10 +45,10 @@ class ScanViewModel @Inject constructor(
                         it.copy(
                             isScanning = false,
                             scanResult = ScanResultData(
-                                productName = data.product.name,
-                                productSku = data.product.sku,
+                                productName = data.productName,
+                                productSku = data.productSku,
                                 pointsAwarded = data.pointsAwarded,
-                                totalPoints = data.totalPoints,
+                                totalPoints = data.wallet?.accumulatedPoints ?: 0,
                                 scanId = data.scanId,
                             ),
                         )
