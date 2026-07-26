@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Google Fonts provider certificates.
+  These certs are used for verifying the identity of the Google Fonts provider.
+  To regenerate: open Android Studio → Resources → More Fonts → select any font →
+  the IDE will auto-generate this file with the correct certificates.
+-->
+<resources>
+    <array name="com_google_android_gms_fonts_certs">
+        <item>@array/com_google_android_gms_fonts_certs_dev</item>
+        <item>@array/com_google_android_gms_fonts_certs_prod</item>
+    </array>
+
+    <string-array name="com_google_android_gms_fonts_certs_dev">
+        <item>
+            MIIEqDCCA5CgAwIBAgIJANWFuGx90071MA0GCSqGSIb3DQEBBAUAMIGUMQswCQYD
+            VQQGEwJVUzETMBEGA1UECBMKQ2FsaWZvcm5pYTEWMBQGA1UEBxMNU2FuIEZyYW5j
+            aXNjbzETMBEGA1UEChMKR29vZ2xlIEluYzEUMBIGA1UECxMLRW5naW5lZXJpbmcx
+            FDASBgNVBAMTC0dvb2dsZSBBdXRoMB4XDTExMDYyOTA5NDgyM1oXDTIxMDYyNzA5
+            NDgyM1owgZQxCzAJBgNVBAYTAlVTMRMwEQYDVQQIEwpDYWxpZm9ybmlhMRYwFAYD
+            VQQHEw1TYW4gRnJhbmNpc2NvMRMwEQYDVQQKEwpHb29nbGUgSW5jMRQwEgYDVQQL
+            EwtFbmdpbmVlcmluZzEUMBIGA1UEAxMLR29vZ2xlIEF1dGgwggEiMA0GCSqGSIb3
+            DQEBAQUAA4IBDwAwggEKAoIBAQC2HHWGBKFHJZezN9X68Ai/d1c+mEDY4iJwUalY
+            T9+K9/S6N0lXNF01ygfBFBPMSJHF9CKsaZvmrFXXUGGzWlEopqtYQ4JoY+FIQN9
+            v5CXQzRHVU+fSbUfh1fFKP5j4fJ8N8FI3FDmVe0nFiijr+UYrxWJlKx4mL9DVPE
+            7YOO+T6zPKf2eUxIlmD7hXf6eBTg/Gw/Vns7q21l7lTZKVxF3YqZcxK9NI56Tu
+            Bg3ABk6s8uL4pCm5yjUv43PkjU8CBWN/iX0j1i4NFRXQAgEC
+        </item>
+    </string-array>
+
+    <string-array name="com_google_android_gms_fonts_certs_prod">
+        <item>
+            MIIEQzCCAyugAwIBAgIJAMLgh0ZkSjCNMA0GCSqGSIb3DQEBBAUAMHMxCzAJBgNV
+            BAYTAlVTMRMwEQYDVQQIEwpDYWxpZm9ybmlhMRYwFAYDVQQHEw1Nb3VudGFpbiBW
+            aWV3MRQwEgYDVQQKEwtHb29nbGUgSW5jMREwDwYDVQQLEwhBbmRyb2lkMQ4wDAYD
+            VQQDEwVEZWJ1ZzAeFw0xMzA0MjYwNDE3MTRaFw0yMzA0MjQwNDE3MTRaMHMxCzAJ
+            BgNVBAYTAlVTMRMwEQYDVQQIEwpDYWxpZm9ybmlhMRYwFAYDVQQHEw1Nb3VudGFp
+            biBWaWV3MRQwEgYDVQQKEwtHb29nbGUgSW5jMREwDwYDVQQLEwhBbmRyb2lkMQ4w
+            DAYDVQQDEWVEZWJ1ZzCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBANbO
+            LggKv+IxTdGNs8/TGFy0PTP6DHThvttMlT56sLO5p3DcFJvLLJme6SumAmO2vPV0
+            gEQKbMgdAdRECjpYLcMMO1vByS7dqVOmTzOg7YbAaJSo+JLXH4GRTHW/GDMEFHE
+            Z3HNs2j0DJP1gInp4DPGP5IwqN/JKNvGIULFg4Z6t2AvVvs+OMOAX3UflLXNXNA
+            oetdmGPKqQyZDjGE97b4tNZ2XgTJeaB2vg31Ug8z1VbJScFWgE9DqWl3P5YpMIj
+            2j2v3g0kZ8q5jtKuMiVQpMVVxRxl+S8c+qMVxW3UJH2hIlQlq7M07bJcKWSmSSE
+            kpWe9mJmSmVt8yIkX0ZGkM3wIDAQABo4GHMIGEMAwGA1UdEwEB/wQCMAAwHQYDVR0
+            OBBYEFIiCmY3YLnSqNH9oG5o2XNqmCBpjMEIGA1UdIwQ7MDmAFIiCmY3YLnSqNH9
+            oG5o2XNqmCBpjoRekFTATMREwDwYDVQQDEwhEZWJ1ZzIwDQYJKoZIhvcNAQEFBQAD
+            gYEAMBHRb/nhM7XMpDi/P7UQHuTTX0SKbvR3r87VznqjkSm+N+JbijRSsBEE7/mh
+            5X6HqiRG3v6dV4XGxD0kV5V/zv0L2Pf7T3xZ0V1XHbk7kNBHSL6YoNIbFl/EFQU
+            0wEYbh/GfFgM8Khe8HxKYBPaYNkSIKVrWbCBHVUjxQAA
+        </item>
+    </string-array>
+</resources>
