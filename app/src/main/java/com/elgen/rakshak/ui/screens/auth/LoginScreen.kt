@@ -1,5 +1,10 @@
 package com.elgen.rakshak.ui.screens.auth
 
+import android.app.Activity
+import android.content.IntentSender
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -15,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -28,6 +34,8 @@ import com.elgen.rakshak.R
 import com.elgen.rakshak.ui.components.ElgenTextField
 import com.elgen.rakshak.ui.components.GradientButton
 import com.elgen.rakshak.ui.theme.*
+import com.google.android.gms.auth.api.identity.GetPhoneNumberHintIntentRequest
+import com.google.android.gms.auth.api.identity.Identity
 
 @Composable
 fun LoginScreen(
@@ -36,11 +44,48 @@ fun LoginScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val focusManager = LocalFocusManager.current
+    val context = LocalContext.current
 
     LaunchedEffect(uiState.otpSent) {
         if (uiState.otpSent) {
             onNavigateToOtp(uiState.mobile)
         }
+    }
+
+    // Google phone number hint — offers to autofill the mobile field from the device's SIM
+    val phoneHintLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartIntentSenderForResult(),
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            result.data?.let { data ->
+                try {
+                    val hint = Identity.getSignInClient(context).getPhoneNumberFromIntent(data)
+                    val number = hint.filter { it.isDigit() }.takeLast(10)
+                    viewModel.onMobileChanged(number)
+                    if (number.length == 10) {
+                        focusManager.clearFocus()
+                        viewModel.sendOtp()
+                    }
+                } catch (e: Exception) {
+                    // No hint available — user can still type the number manually
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        Identity.getSignInClient(context)
+            .getPhoneNumberHintIntent(GetPhoneNumberHintIntentRequest.builder().build())
+            .addOnSuccessListener { pendingIntent ->
+                try {
+                    phoneHintLauncher.launch(IntentSenderRequest.Builder(pendingIntent.intentSender).build())
+                } catch (e: IntentSender.SendIntentException) {
+                    // Ignore — falls back to manual entry
+                }
+            }
+            .addOnFailureListener {
+                // Play Services unavailable or no hint — falls back to manual entry
+            }
     }
 
     Box(

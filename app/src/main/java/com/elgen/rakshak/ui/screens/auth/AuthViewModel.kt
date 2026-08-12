@@ -6,10 +6,12 @@ import com.elgen.rakshak.data.local.SessionManager
 import com.elgen.rakshak.data.models.*
 import com.elgen.rakshak.data.repository.AuthRepository
 import com.elgen.rakshak.data.repository.MainRepository
+import com.elgen.rakshak.data.repository.PincodeRepository
 import com.elgen.rakshak.data.repository.Result
 import com.google.firebase.ktx.Firebase
 import com.google.firebase.messaging.ktx.messaging
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,8 +36,12 @@ data class AuthUiState(
     val addressLine1: String = "",
     val addressLine2: String = "",
     val city: String = "",
+    val cityOptions: List<String> = emptyList(),
     val state: String = "",
+    val district: String = "",
     val pinCode: String = "",
+    val isPinCodeLookupLoading: Boolean = false,
+    val isAddressAutoFilled: Boolean = false,
     val registrationSuccess: Boolean = false,
 
     // Bank form
@@ -60,10 +66,13 @@ class AuthViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     private val sessionManager: SessionManager,
     private val mainRepository: MainRepository,
+    private val pincodeRepository: PincodeRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AuthUiState())
     val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
+
+    private var pinCodeLookupJob: Job? = null
 
     fun onMobileChanged(value: String) {
         if (value.length <= 10) {
@@ -122,10 +131,57 @@ class AuthViewModel @Inject constructor(
     fun onEmailChanged(v: String) = _uiState.update { it.copy(email = v) }
     fun onAddressLine1Changed(v: String) = _uiState.update { it.copy(addressLine1 = v, addressError = null) }
     fun onAddressLine2Changed(v: String) = _uiState.update { it.copy(addressLine2 = v) }
+    // City is always a dropdown — its options come from the PIN lookup
+    // (locality names for that pincode) when auto-filled, or from the curated
+    // per-state list once State/District fall back to manual entry.
     fun onCityChanged(v: String) = _uiState.update { it.copy(city = v, cityError = null) }
-    fun onStateChanged(v: String) = _uiState.update { it.copy(state = v) }
+    // State/District are only manually editable once a PIN lookup has failed
+    // (isAddressAutoFilled == false); State is picked first, District and City
+    // are then scoped to that State, so changing State clears any stale picks.
+    fun onStateChanged(v: String) =
+        _uiState.update { it.copy(state = v, district = "", city = "", cityError = null) }
+    fun onDistrictChanged(v: String) = _uiState.update { it.copy(district = v) }
+
     fun onPinCodeChanged(v: String) {
-        if (v.length <= 6) _uiState.update { it.copy(pinCode = v, pinCodeError = null) }
+        if (v.length > 6) return
+        _uiState.update { it.copy(pinCode = v, pinCodeError = null) }
+        pinCodeLookupJob?.cancel()
+        if (v.length == 6) {
+            lookupPinCode(v)
+        } else {
+            _uiState.update {
+                it.copy(isPinCodeLookupLoading = false, isAddressAutoFilled = false, cityOptions = emptyList())
+            }
+        }
+    }
+
+    private fun lookupPinCode(pinCode: String) {
+        pinCodeLookupJob = viewModelScope.launch {
+            _uiState.update { it.copy(isPinCodeLookupLoading = true) }
+            val result = pincodeRepository.lookup(pinCode)
+            _uiState.update {
+                if (result != null) {
+                    it.copy(
+                        isPinCodeLookupLoading = false,
+                        isAddressAutoFilled = true,
+                        state = result.state,
+                        district = result.district,
+                        cityOptions = result.cityOptions,
+                        city = result.cityOptions.first(),
+                        cityError = null,
+                    )
+                } else {
+                    it.copy(
+                        isPinCodeLookupLoading = false,
+                        isAddressAutoFilled = false,
+                        state = "",
+                        district = "",
+                        city = "",
+                        cityOptions = emptyList(),
+                    )
+                }
+            }
+        }
     }
 
     fun submitRegistration() {

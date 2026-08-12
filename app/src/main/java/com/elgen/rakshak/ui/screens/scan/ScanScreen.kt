@@ -45,10 +45,18 @@ import java.util.concurrent.Executors
 fun ScanScreen(viewModel: ScanViewModel = hiltViewModel()) {
     val cameraPermission = rememberPermissionState(Manifest.permission.CAMERA)
     val uiState by viewModel.uiState.collectAsState()
+    var showManualEntry by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         if (!cameraPermission.status.isGranted) {
             cameraPermission.launchPermissionRequest()
+        }
+    }
+
+    // Close the manual-entry dialog once the scan resolves — the result/error sheet takes over
+    LaunchedEffect(uiState.scanResult, uiState.error) {
+        if (uiState.scanResult != null || uiState.error != null) {
+            showManualEntry = false
         }
     }
 
@@ -101,8 +109,27 @@ fun ScanScreen(viewModel: ScanViewModel = hiltViewModel()) {
                     CircularProgressIndicator(color = ElgenAmber)
                 }
             }
+
+            // Fallback for damaged/unreadable QR codes
+            TextButton(
+                onClick = { showManualEntry = true },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 32.dp),
+            ) {
+                Icon(Icons.Default.Keyboard, contentDescription = null, tint = Color.White)
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = "QR damaged? Enter code manually",
+                    color = Color.White,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
         } else if (!cameraPermission.status.isGranted) {
-            PermissionDeniedContent(onRequestPermission = { cameraPermission.launchPermissionRequest() })
+            PermissionDeniedContent(
+                onRequestPermission = { cameraPermission.launchPermissionRequest() },
+                onManualEntry = { showManualEntry = true },
+            )
         }
 
         // Scan result overlay
@@ -117,6 +144,14 @@ fun ScanScreen(viewModel: ScanViewModel = hiltViewModel()) {
             ScanErrorSheet(
                 error = error,
                 onDismiss = viewModel::dismissError,
+            )
+        }
+
+        if (showManualEntry) {
+            ManualCodeEntryDialog(
+                isSubmitting = uiState.isScanning,
+                onSubmit = { code -> viewModel.processScan(code) },
+                onDismiss = { showManualEntry = false },
             )
         }
     }
@@ -258,7 +293,10 @@ private fun CornerDecoration(
 }
 
 @Composable
-private fun PermissionDeniedContent(onRequestPermission: () -> Unit) {
+private fun PermissionDeniedContent(
+    onRequestPermission: () -> Unit,
+    onManualEntry: () -> Unit,
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -302,6 +340,10 @@ private fun PermissionDeniedContent(onRequestPermission: () -> Unit) {
             onClick = onRequestPermission,
             modifier = Modifier.fillMaxWidth(),
         )
+        Spacer(Modifier.height(12.dp))
+        TextButton(onClick = onManualEntry) {
+            Text("Enter code manually instead", color = ElgenNavy, fontWeight = FontWeight.SemiBold)
+        }
     }
 }
 
@@ -389,6 +431,57 @@ private fun ScanResultSheet(
             }
         }
     }
+}
+
+@Composable
+private fun ManualCodeEntryDialog(
+    isSubmitting: Boolean,
+    onSubmit: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var code by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Default.Keyboard, contentDescription = null, tint = ElgenNavy) },
+        title = { Text("Enter Code Manually", fontWeight = FontWeight.Bold) },
+        text = {
+            Column {
+                Text(
+                    text = "If the QR code is damaged or won't scan, type the code printed on the product.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ElgenSubText,
+                )
+                Spacer(Modifier.height(16.dp))
+                OutlinedTextField(
+                    value = code,
+                    onValueChange = { code = it },
+                    label = { Text("Product Code") },
+                    singleLine = true,
+                    enabled = !isSubmitting,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onSubmit(code.trim()) },
+                enabled = code.isNotBlank() && !isSubmitting,
+                colors = ButtonDefaults.buttonColors(containerColor = ElgenNavy),
+            ) {
+                if (isSubmitting) {
+                    CircularProgressIndicator(modifier = Modifier.size(16.dp), color = Color.White, strokeWidth = 2.dp)
+                } else {
+                    Text("Submit", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !isSubmitting) { Text("Cancel") }
+        },
+        containerColor = ElgenSurface,
+    )
 }
 
 @Composable

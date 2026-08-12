@@ -35,7 +35,7 @@ fun WalletScreen(
         },
         containerColor = ElgenBackground,
         bottomBar = {
-            if ((uiState.wallet?.totalPoints ?: 0) > 0) {
+            if ((uiState.wallet?.totalPoints ?: 0) >= uiState.minReimbursementPoints) {
                 Box(modifier = Modifier.padding(16.dp)) {
                     GradientButton(
                         text = "Raise Reimbursement",
@@ -93,6 +93,16 @@ fun WalletScreen(
                             )
                         }
                     }
+                }
+            }
+
+            if (uiState.error != null) {
+                item {
+                    ErrorBanner(
+                        message = uiState.error!!,
+                        onRetry = viewModel::retry,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
                 }
             }
 
@@ -228,7 +238,7 @@ private fun WalletCreditItem(credit: WalletCredit) {
                     color = ElgenOnBackground,
                 )
                 Text(
-                    text = credit.date ?: "",
+                    text = formatDateTime(credit.date),
                     style = MaterialTheme.typography.bodySmall,
                     color = ElgenSubText,
                 )
@@ -240,6 +250,17 @@ private fun WalletCreditItem(credit: WalletCredit) {
                 color = ElgenSuccess,
             )
         }
+    }
+}
+
+private fun formatDateTime(isoDate: String?): String {
+    if (isoDate.isNullOrBlank()) return ""
+    return try {
+        val instant = java.time.Instant.parse(isoDate)
+        instant.atZone(java.time.ZoneId.systemDefault())
+            .format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy, h:mm a"))
+    } catch (e: Exception) {
+        isoDate
     }
 }
 

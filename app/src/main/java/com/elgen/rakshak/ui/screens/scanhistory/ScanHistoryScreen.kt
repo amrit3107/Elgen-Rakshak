@@ -16,6 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -41,6 +42,11 @@ fun ScanHistoryScreen(viewModel: ScanHistoryViewModel = hiltViewModel()) {
                 walletPoints = uiState.walletPoints,
             )
         },
+        // Bottom dropped: this screen only ever appears as a tab under MainScreen, whose own
+        // bottom nav bar already reserves/covers the system navigation bar inset. Reserving it
+        // again here (the Scaffold default) would double-count it and leave a grey gap between
+        // this screen's content and the nav bar.
+        contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top),
         containerColor = ElgenBackground,
     ) { padding ->
         PullToRefreshBox(
@@ -66,7 +72,7 @@ fun ScanHistoryScreen(viewModel: ScanHistoryViewModel = hiltViewModel()) {
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         KpiCard(
-                            label = "This Month",
+                            label = uiState.selectedFilter,
                             value = "${uiState.scans.size} scans",
                             icon = Icons.Default.QrCode,
                             iconTint = ElgenNavy,
@@ -77,10 +83,34 @@ fun ScanHistoryScreen(viewModel: ScanHistoryViewModel = hiltViewModel()) {
                             value = "${uiState.scans.sumOf { it.pointsEarned }} pts",
                             icon = Icons.Default.Stars,
                             iconTint = ElgenAmber,
-                            containerColor = ElgenAmberContainer.copy(alpha = 0.4f),
+                            containerColor = ElgenAmberContainer,
                             modifier = Modifier.weight(1f),
                         )
                     }
+                }
+
+                item {
+                    // Date filter
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        listOf("This Month", "Last 3 Months", "All").forEach { filter ->
+                            FilterChip(
+                                selected = uiState.selectedFilter == filter,
+                                onClick = { viewModel.onFilterSelected(filter) },
+                                label = { Text(filter, style = MaterialTheme.typography.labelSmall) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = ElgenNavy,
+                                    selectedLabelColor = Color.White,
+                                    labelColor = ElgenSubText,
+                                ),
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
                 }
 
                 item {
@@ -233,7 +263,6 @@ private fun ScanDetailSheet(scan: ScanRecord, onDismiss: () -> Unit) {
             DetailRow(label = "Product", value = scan.productName ?: "Unknown")
             DetailRow(label = "SKU", value = scan.productSku ?: "")
             DetailRow(label = "Scanned At", value = formatDate(scan.scannedAt ?: ""))
-            DetailRow(label = "Location", value = scan.city ?: "")
             DetailRow(label = "Points Earned", value = "+${scan.pointsEarned} pts", valueColor = ElgenAmber)
 
             if (scan.latitude != null && scan.longitude != null) {

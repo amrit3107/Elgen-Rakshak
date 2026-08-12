@@ -3,6 +3,8 @@ package com.elgen.rakshak.ui.screens.splash
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.elgen.rakshak.data.local.SessionManager
+import com.elgen.rakshak.data.repository.MainRepository
+import com.elgen.rakshak.data.repository.Result
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -15,6 +17,7 @@ enum class SplashAuthState { LOADING, NOT_LOGGED_IN, PENDING_BANK, ACTIVE }
 @HiltViewModel
 class SplashViewModel @Inject constructor(
     private val sessionManager: SessionManager,
+    private val repository: MainRepository,
 ) : ViewModel() {
 
     private val _authState = MutableStateFlow(SplashAuthState.LOADING)
@@ -31,6 +34,25 @@ class SplashViewModel @Inject constructor(
                     status == "ACTIVE" || status == "PENDING_APPROVAL" || status == "SUSPENDED" -> SplashAuthState.ACTIVE
                     else -> SplashAuthState.NOT_LOGGED_IN
                 }
+            }
+        }
+        fetchVersionConfig()
+    }
+
+    // Fetched once per app start, independent of login state, and cached in SessionManager —
+    // doesn't block auth routing above; screens keep using the last-cached (or default) values
+    // if this fails.
+    private fun fetchVersionConfig() {
+        viewModelScope.launch {
+            val result = repository.getVersionConfig()
+            if (result is Result.Success) {
+                sessionManager.saveVersionConfig(
+                    supportWhatsappNumber = result.data.supportWhatsappNumber,
+                    minReimbursementPoints = result.data.minReimbursementPoints,
+                    latestVersionCode = result.data.latestVersionCode,
+                    minimumSupportedVersionCode = result.data.minimumSupportedVersionCode,
+                    forceUpdate = result.data.forceUpdate,
+                )
             }
         }
     }

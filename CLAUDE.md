@@ -8,7 +8,7 @@ Elgen Rakshak is an Android loyalty app for carpenters. Carpenters scan QR codes
 
 ## Build commands
 
-**No Gradle wrapper is checked in.** Only `gradle/wrapper/gradle-wrapper.properties` exists — the `gradlew`/`gradlew.bat` scripts and `gradle-wrapper.jar` are absent (and not tracked by git). Use the system `gradle` (available at `/usr/bin/gradle`), or generate the wrapper once with `gradle wrapper` and then use `./gradlew`. The commands below use `gradle`; substitute `./gradlew` if you generate the wrapper.
+**No Gradle wrapper is checked in.** Only `gradle/wrapper/gradle-wrapper.properties` is tracked by git — `gradlew`, `gradlew.bat`, and `gradle-wrapper.jar` are gitignored/untracked. They may already exist in your working copy (e.g. from a previous `gradle wrapper` run — check with `git status` before regenerating); if not, use the system `gradle` (available at `/usr/bin/gradle`), or generate the wrapper once with `gradle wrapper` and then use `./gradlew`. The commands below use `gradle`; substitute `./gradlew` if the wrapper is present.
 
 **`app/google-services.json` is required to build at all** (any variant) — the `com.google.gms.google-services` plugin reads it for Firebase Cloud Messaging and fails the build if it's missing. It is untracked/gitignored; obtain it from the Firebase console for the `com.elgenrakshak` app.
 
@@ -30,25 +30,34 @@ Note: `app/keystore.jks` exists locally but no `signingConfig` is currently wire
 
 **There are no tests.** The project has no `test`/`androidTest` source sets — `gradle test` and `connectedAndroidTest` currently run nothing. If you add tests, create `app/src/test/java/...` (unit) or `app/src/androidTest/java/...` (instrumented) first; run a single unit test class with `gradle test --tests "com.elgen.rakshak.ClassName"`.
 
+**`app/build/` is gitignored**, along with `.kotlin/` (Kotlin compiler daemon session files). `app/build/` previously had ~5,800 generated Hilt/KSP sources (e.g. `DaggerElgenApplication_HiltComponents_SingletonC.java`) tracked in git by mistake — these are build output, not hand-written code; don't hand-edit anything under `app/build/` (a clean build regenerates it).
+
 ## Architecture
 
 **Pattern**: MVVM with Unidirectional Data Flow. Compose UI observes `StateFlow<UiState>` from HiltViewModels; all mutations go through ViewModel functions; repositories handle data-fetching and session writes.
 
-**SDK targets**: `compileSdk = 35`, `minSdk = 26`, `targetSdk = 35`, Java 17 / Kotlin JVM target 17.
+**SDK targets**: `compileSdk = 36`, `minSdk = 26`, `targetSdk = 36`, Java 17 / Kotlin JVM target 17. AGP is `8.13.0` (root `build.gradle.kts`) and the Gradle wrapper is `8.13` — both required minimums for `compileSdk`/`targetSdk` 36 (Android 16), needed to meet Google Play's Aug 31 target-API deadline.
 
 **DI**: Hilt throughout, using KSP (not KAPT) for annotation processing. `NetworkModule` in `di/` provides the Retrofit/OkHttp singleton graph. ViewModels are injected via `hiltViewModel()` in composables. `ElgenApplication` is the `@HiltAndroidApp` entry point.
 
-**Data layer**: All data models are defined in a single file `data/models/Models.kt`. All Retrofit endpoint declarations are in `data/api/ApiService.kt`. When adding new endpoints, add the model there and the interface method there.
+**Data layer**: All data models are defined in a single file `data/models/Models.kt`. All Retrofit endpoint declarations for the Elgen backend are in `data/api/ApiService.kt`. When adding new endpoints, add the model there and the interface method there.
 
-**Repositories**: There are two repositories.
+**Repositories**: There are three repositories.
 - `AuthRepository` — pre-session flows (send OTP, verify OTP, register, submit bank account, refresh tokens, logout); handles errors inline per method.
 - `MainRepository` — all authenticated carpenter endpoints after login; uses a file-private `safeCall()` at the bottom of `MainRepository.kt` to reduce boilerplate.
+- `PincodeRepository` — a narrow, single-method repository (`lookup(pinCode)`) that resolves state/district/city-options from a 6-digit PIN via `PincodeApiService`, used to autofill address fields in `RegistrationScreen`/`EditProfileScreen`. Returns `null` on any failure and lets callers fall back to manual entry rather than surfacing an error.
 
 New auth-flow endpoints belong in `AuthRepository`; all other (post-login) carpenter endpoints belong in `MainRepository` using `safeCall`.
 
+**Second network client — pincode lookups**: `PincodeApiService` hits India Post's public API (`api.postalpincode.in`), not the Elgen backend, so `NetworkModule` gives it its own `OkHttpClient`/`Retrofit` pair qualified with a private `@PincodeApi` annotation — no auth headers, no `TokenAuthenticator`, no mock interception. Don't route pincode calls through the main `ApiService`/`OkHttpClient`, and don't add `@PincodeApi` to anything that talks to the Elgen backend.
+
+**Crash/performance observability**: Firebase Crashlytics and Firebase Performance Monitoring are wired via the `com.google.firebase.crashlytics` and `com.google.firebase.firebase-perf` Gradle plugins. `ElgenApplication.configureObservability()` disables collection for both in debug builds (`!BuildConfig.DEBUG`) so local development doesn't pollute dashboards. Repositories (`AuthRepository`, `MainRepository`, `PincodeRepository`) call `FirebaseCrashlytics.getInstance().recordException(e)` in their catch blocks — follow this same pattern for new repository methods that swallow exceptions into a `Result.Error`/`null`, rather than silently dropping them.
+
 **Networking**: Retrofit + OkHttp. All API calls return `Response<ApiResponse<T>>` where `ApiResponse` is the envelope `{ success, data, error, message }`. Repositories unwrap this into a local `Result<T>` sealed class (`Success`, `Error`, `Loading`). `Result` is defined in `data/repository/AuthRepository.kt` and imported by `MainRepository`.
 
-Auth tokens are passed per-request as `@Header("Authorization") token: String` — repositories prepend `"Bearer "` before the stored token value. `MainRepository` centralises this in a private `token()` helper. There is no request-injection interceptor; tokens are always added explicitly. The sole exception is `getBanners()`, which is unauthenticated (no `Authorization` header). `TokenAuthenticator` in `di/TokenAuthenticator.kt` is an OkHttp `Interceptor` (not an `Authenticator`) that catches 401 responses and retries with refreshed tokens. The Authorization header from the original request is only used within the synchronized block to detect whether another thread already rotated the token (in which case the fresh token is reused without a network call).
+Auth tokens are passed per-request as `@Header("Authorization") token: String` — repositories prepend `"Bearer "` before the stored token value. `MainRepository` centralises this in a private `token()` helper. There is no request-injection interceptor; tokens are always added explicitly. The sole exception is `getBanners()`, which is unauthenticated (no `Authorization` header). `TokenAuthenticator` in `di/TokenAuthenticator.kt` is an OkHttp `Interceptor` (not an `Authenticator`) that catches 401 responses and retries with refreshed tokens. The Authorization header from the original request is only used within the synchronized block to detect whether another thread already rotated the token (in which case the fresh token is reused without a network call). The refresh call itself is retried up to 3 times with a 1s delay between attempts before giving up and forcing logout — a transient network blip on refresh does not immediately log the user out.
+
+The release `BASE_URL` is still `http://` (not `https://`), so `android:usesCleartextTraffic="true"` is set in `AndroidManifest.xml`; removing it as a "lint fix" would break all networking until the backend serves TLS.
 
 **Backend refresh contract** (implemented in the separate `elgen-backend-node` repo): login/OTP responses return both `accessToken` and `refreshToken`; the backend stores a *hash* of the refresh token and **rotates** it on every refresh (each `POST auth/refresh` returns a new refresh token — always persist both via `sessionManager.saveTokens`). The endpoint is `POST /api/v1/auth/refresh` with body `{ "refreshToken": "<jwt>" }`. There is no `/admin/auth/refresh`; the single `/auth/refresh` route serves both carpenter and admin tokens, dispatching on the JWT payload.
 
@@ -79,14 +88,14 @@ There are two nested `NavHost`s:
 
    Route strings come from the `Screen` sealed class in `ui/navigation/Routes.kt`. Note: `OtpVerify` uses a query parameter — the actual registered route is `"auth/otp?mobile={mobile}"`. `Routes.kt` also defines sealed objects for all inner-nav destinations (`Screen.Home`, `Screen.Scan`, etc.) but `MainScreen` does not use them — it uses plain string literals.
 
-2. **Carpenter inner** (`MainScreen` in `ui/screens/main/MainScreen.kt`): a bottom-nav shell with four tabs using the route strings `"home"`, `"scan"`, `"history"`, `"profile"`, plus non-tab routes `"wallet"`, `"reimbursement"`, and `"notifications"`. Notifications are reachable from both `HomeScreen` (notification bell) and `ProfileScreen`. Uses plain string literals (no sealed class).
+2. **Carpenter inner** (`MainScreen` in `ui/screens/main/MainScreen.kt`): a bottom-nav shell with four tabs using the route strings `"home"`, `"scan"`, `"history"`, `"profile"`, plus non-tab routes `"wallet"`, `"reimbursement"`, `"notifications"`, and `"profile/edit"`. Notifications are reachable from both `HomeScreen` (notification bell) and `ProfileScreen`; `"profile/edit"` is pushed only from `ProfileScreen`. Uses plain string literals (no sealed class).
 
 ## Key flows
 
 - **OTP auth**: `AuthViewModel` is shared across `LoginScreen`, `OtpVerificationScreen`, and `RegistrationScreen` — all three are scoped to the Login back-stack entry via `hiltViewModel(loginEntry)`. `BankSetupScreen` gets a **fresh** `AuthViewModel` because the Login entry is already popped by then. A single `AuthUiState` holds form fields for all auth screens. After OTP verify, `registrationRequired` on the response determines whether to go to Registration or Main/BankSetup.
 - **QR scan**: `ScanScreen` uses CameraX + ML Kit Barcode Scanning with Accompanist Permissions. A successful scan posts to `POST qr/scan` with optional lat/lng and city.
 - **Reimbursement**: User specifies points to redeem; server converts at 1 point = ₹1.
-- **Change requests (carpenter)**: `POST change-requests` lets a carpenter request profile edits; wired in `MainRepository.submitChangeRequest()`.
+- **Profile editing**: `EditProfileScreen`/`EditProfileViewModel` (route `"profile/edit"`, pushed from `ProfileScreen`) call `MainRepository.updateProfile()`, which does a **direct** update — it reuses `RegisterCarpenterRequest` and hits the same endpoint as registration, with no approval step. `MainRepository.submitChangeRequest()` / `ApiService.submitChangeRequest()` (`POST change-requests`) also exist and would model an approval-based edit flow, but no screen calls them — they're unused, same as `getHomeStats()`.
 - **Home stats**: `HomeViewModel` does **not** call `GET carpenters/me/stats` — that endpoint does not exist on the server. Instead it fetches `getWallet()`, `getScanHistory(page=1, limit=1)`, and `getNotifications(unreadOnly=true)` in parallel; it synthesises a `HomeStats` object from the wallet/scan results and reads `.total` from the notifications page for the unread-count badge. `MainRepository.getHomeStats()` and `ApiService.getHomeStats()` exist but are unused. `walletPoints` for the top-bar badge also comes from the wallet response. If `getBanners()` fails, `HomeViewModel` falls back to a hardcoded `mockBanners()` list.
 - **Notifications**: `NotificationsScreen` and `NotificationsViewModel` are fully implemented and wired into `MainScreen` at route `"notifications"`. Calls `GET notifications` and `PATCH notifications/{id}/read` via `MainRepository`.
 

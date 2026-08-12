@@ -1,5 +1,13 @@
 package com.elgen.rakshak.ui.screens.auth
 
+import android.app.Activity
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -19,14 +27,19 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.elgen.rakshak.data.models.AccountStatus
 import com.elgen.rakshak.ui.components.GradientButton
 import com.elgen.rakshak.ui.theme.*
+import com.google.android.gms.auth.api.phone.SmsRetriever
+import com.google.android.gms.common.api.CommonStatusCodes
+import com.google.android.gms.common.api.Status
 import kotlinx.coroutines.delay
 
 @Composable
@@ -39,6 +52,7 @@ fun OtpVerificationScreen(
     onBack: () -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
     var otpValue by remember { mutableStateOf("") }
     var countdown by remember { mutableIntStateOf(30) }
     var canResend by remember { mutableStateOf(false) }
@@ -53,6 +67,54 @@ fun OtpVerificationScreen(
             countdown--
         }
         canResend = true
+    }
+
+    // Launches the system consent bottom sheet showing the SMS preview with Allow/Deny actions
+    val smsConsentLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val message = result.data?.getStringExtra(SmsRetriever.EXTRA_SMS_MESSAGE)
+            val code = message?.let { Regex("\\d{6}").find(it)?.value }
+            if (code != null) {
+                otpValue = code
+            }
+        }
+    }
+
+    // SMS User Consent API — listens for the incoming OTP SMS; on a match, Play Services
+    // triggers the Allow/Deny prompt above and only then hands the message text to the app
+    // (no READ_SMS permission needed). Restarted on every resend so the new SMS is caught.
+    DisposableEffect(resendTrigger) {
+        val smsClient = SmsRetriever.getClient(context)
+        smsClient.startSmsUserConsent(null)
+
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(receiverContext: Context?, intent: Intent?) {
+                if (intent?.action != SmsRetriever.SMS_RETRIEVED_ACTION) return
+                val extras = intent.extras ?: return
+                val status = extras.get(SmsRetriever.EXTRA_STATUS) as? Status ?: return
+                if (status.statusCode == CommonStatusCodes.SUCCESS) {
+                    val consentIntent = extras.getParcelable<Intent>(SmsRetriever.EXTRA_CONSENT_INTENT)
+                    consentIntent?.let {
+                        try {
+                            smsConsentLauncher.launch(it)
+                        } catch (e: Exception) {
+                            // Consent activity unavailable — falls back to manual entry
+                        }
+                    }
+                }
+            }
+        }
+
+        val filter = IntentFilter(SmsRetriever.SMS_RETRIEVED_ACTION)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            context.registerReceiver(receiver, filter, SmsRetriever.SEND_PERMISSION, null, Context.RECEIVER_EXPORTED)
+        } else {
+            context.registerReceiver(receiver, filter, SmsRetriever.SEND_PERMISSION, null)
+        }
+
+        onDispose { context.unregisterReceiver(receiver) }
     }
 
     // Auto-submit when all 6 digits are entered
@@ -243,7 +305,13 @@ private fun OtpInputField(
 
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
-    Box(contentAlignment = Alignment.Center) {
+    BoxWithConstraints(
+        modifier = Modifier.fillMaxWidth(),
+        contentAlignment = Alignment.Center,
+    ) {
+        val spacing = 8.dp
+        val boxSize = minOf(46.dp, (maxWidth - spacing * 5) / 6)
+
         // Hidden text field for input
         BasicTextField(
             value = value,
@@ -256,13 +324,15 @@ private fun OtpInputField(
 
         // Visual boxes
         Row(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(spacing, Alignment.CenterHorizontally),
         ) {
             repeat(6) { index ->
                 OtpDigitBox(
                     digit = value.getOrNull(index)?.toString() ?: "",
                     isFocused = value.length == index,
                     isError = false,
+                    size = boxSize,
                     onClick = { focusRequester.requestFocus() },
                 )
             }
@@ -275,6 +345,7 @@ private fun OtpDigitBox(
     digit: String,
     isFocused: Boolean,
     isError: Boolean,
+    size: Dp,
     onClick: () -> Unit,
 ) {
     val borderColor = when {
@@ -290,7 +361,7 @@ private fun OtpDigitBox(
 
     Box(
         modifier = Modifier
-            .size(46.dp)
+            .size(size)
             .clip(RoundedCornerShape(10.dp))
             .background(bgColor)
             .border(

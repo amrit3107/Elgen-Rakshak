@@ -1,0 +1,67 @@
+{
+  "project_info": {
+    "project_number": "113266876447",
+    "project_id": "elgen-rakshak",
+    "storage_bucket": "elgen-rakshak.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:113266876447:android:97927de0b71e59ebbeb52a",
+        "android_client_info": {
+          "package_name": "com.elgen.admin"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDrfkqfwUnlcet4IaXEfYzGsAZ7GrN7L3c"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:113266876447:android:ca47c058bf8f2f9bbeb52a",
+        "android_client_info": {
+          "package_name": "com.elgen.rakshak"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDrfkqfwUnlcet4IaXEfYzGsAZ7GrN7L3c"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:113266876447:android:751a9eb045e579fcbeb52a",
+        "android_client_info": {
+          "package_name": "com.elgenrakshak"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDrfkqfwUnlcet4IaXEfYzGsAZ7GrN7L3c"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

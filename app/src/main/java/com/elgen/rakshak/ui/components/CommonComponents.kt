@@ -104,36 +104,52 @@ fun NotificationBell(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+// Material3's TopAppBar in the version this project is on (1.3.x) has no way to override its
+// fixed 64.dp height, so this is a plain Surface+Row standing in for it at a shorter, uniform
+// height used across every screen.
+val ElgenTopBarHeight = 56.dp
+
 @Composable
 fun ElgenTopBar(
     title: String,
+    subtitle: String? = null,
     walletPoints: Int = 0,
+    showWalletBadge: Boolean = true,
     onWalletClick: () -> Unit = {},
     navigationIcon: @Composable (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
-    TopAppBar(
-        title = {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                color = ElgenOnNavy,
-                fontWeight = FontWeight.SemiBold,
-            )
-        },
-        navigationIcon = { navigationIcon?.invoke() },
-        actions = {
-            WalletBadge(points = walletPoints, onClick = onWalletClick)
+    Surface(color = ElgenNavy) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .height(ElgenTopBarHeight)
+                .padding(start = if (navigationIcon != null) 4.dp else 16.dp, end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            navigationIcon?.invoke()
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = ElgenOnNavy,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                )
+                subtitle?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ElgenOnNavy.copy(alpha = 0.7f),
+                        maxLines = 1,
+                    )
+                }
+            }
+            if (showWalletBadge) WalletBadge(points = walletPoints, onClick = onWalletClick)
             actions()
-        },
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = ElgenNavy,
-            titleContentColor = ElgenOnNavy,
-            navigationIconContentColor = ElgenOnNavy,
-            actionIconContentColor = ElgenOnNavy,
-        ),
-    )
+        }
+    }
 }
 
 @Composable
@@ -423,6 +439,41 @@ fun PointsDisplay(
                 style = MaterialTheme.typography.labelSmall,
                 color = ElgenSubText,
             )
+        }
+    }
+}
+
+@Composable
+fun ErrorBanner(
+    message: String,
+    modifier: Modifier = Modifier,
+    onRetry: (() -> Unit)? = null,
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = ElgenErrorContainer),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = message,
+                color = ElgenError,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.weight(1f),
+            )
+            if (onRetry != null) {
+                TextButton(onClick = onRetry, contentPadding = PaddingValues(horizontal = 8.dp)) {
+                    Text(
+                        text = "Retry",
+                        color = ElgenError,
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
+            }
         }
     }
 }

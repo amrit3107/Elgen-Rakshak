@@ -3,6 +3,7 @@ package com.elgen.rakshak.data.repository
 import com.elgen.rakshak.data.api.ApiService
 import com.elgen.rakshak.data.local.SessionManager
 import com.elgen.rakshak.data.models.*
+import com.google.firebase.crashlytics.FirebaseCrashlytics
 import kotlinx.coroutines.flow.firstOrNull
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -28,6 +29,7 @@ class AuthRepository @Inject constructor(
                 Result.Error(body?.error?.message ?: "Failed to send OTP")
             }
         } catch (e: Exception) {
+            FirebaseCrashlytics.getInstance().recordException(e)
             Result.Error(e.message ?: "Network error")
         }
     }
@@ -58,6 +60,7 @@ class AuthRepository @Inject constructor(
                 Result.Error(body?.error?.message ?: "OTP verification failed")
             }
         } catch (e: Exception) {
+            FirebaseCrashlytics.getInstance().recordException(e)
             Result.Error(e.message ?: "Network error")
         }
     }
@@ -84,6 +87,7 @@ class AuthRepository @Inject constructor(
                 Result.Error(body?.error?.message ?: "Registration failed")
             }
         } catch (e: Exception) {
+            FirebaseCrashlytics.getInstance().recordException(e)
             Result.Error(e.message ?: "Network error")
         }
     }
@@ -100,6 +104,7 @@ class AuthRepository @Inject constructor(
                 Result.Error(body?.error?.message ?: "Failed to submit bank account")
             }
         } catch (e: Exception) {
+            FirebaseCrashlytics.getInstance().recordException(e)
             Result.Error(e.message ?: "Network error")
         }
     }
@@ -117,6 +122,7 @@ class AuthRepository @Inject constructor(
                 Result.Error(body?.error?.message ?: "Token refresh failed")
             }
         } catch (e: Exception) {
+            FirebaseCrashlytics.getInstance().recordException(e)
             Result.Error(e.message ?: "Network error")
         }
     }

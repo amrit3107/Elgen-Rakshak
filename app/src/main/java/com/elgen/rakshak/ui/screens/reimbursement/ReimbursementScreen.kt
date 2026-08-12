@@ -39,6 +39,7 @@ fun ReimbursementScreen(
         val message = uiState.successMessage ?: return@LaunchedEffect
         Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
         viewModel.consumeSuccessMessage()
+        showRaiseDialog = false
         onRequestRaised()
     }
 
@@ -47,7 +48,7 @@ fun ReimbursementScreen(
             ElgenTopBar(title = "Reimbursements", walletPoints = uiState.availablePoints)
         },
         floatingActionButton = {
-            if (uiState.availablePoints > 0) {
+            if (uiState.availablePoints >= uiState.minReimbursementPoints) {
                 ExtendedFloatingActionButton(
                     onClick = { showRaiseDialog = true },
                     containerColor = ElgenAmber,
@@ -92,6 +93,16 @@ fun ReimbursementScreen(
                             color = Color.White.copy(alpha = 0.7f),
                         )
                     }
+                }
+            }
+
+            if (uiState.error != null && !showRaiseDialog) {
+                item {
+                    ErrorBanner(
+                        message = uiState.error!!,
+                        onRetry = viewModel::retry,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
                 }
             }
 
@@ -142,7 +153,7 @@ fun ReimbursementScreen(
                     EmptyState(
                         icon = Icons.Default.RequestPage,
                         title = "No Reimbursement Requests",
-                        subtitle = "Once you have enough wallet points, you can raise a reimbursement request here.",
+                        subtitle = "Once you have at least ${uiState.minReimbursementPoints} wallet points, you can raise a reimbursement request here.",
                         modifier = Modifier.padding(top = 32.dp),
                     )
                 }
@@ -158,11 +169,12 @@ fun ReimbursementScreen(
         RaiseReimbursementDialog(
             availablePoints = uiState.availablePoints,
             isLoading = uiState.isRaising,
-            onConfirm = { points ->
-                viewModel.raiseReimbursement(points)
+            error = uiState.error,
+            onConfirm = { points -> viewModel.raiseReimbursement(points) },
+            onDismiss = {
                 showRaiseDialog = false
+                viewModel.consumeError()
             },
-            onDismiss = { showRaiseDialog = false },
         )
     }
 }
@@ -275,6 +287,7 @@ private fun ReimbursementItemSkeleton() {
 private fun RaiseReimbursementDialog(
     availablePoints: Int,
     isLoading: Boolean,
+    error: String?,
     onConfirm: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -305,6 +318,16 @@ private fun RaiseReimbursementDialog(
                     color = ElgenSubText,
                     textAlign = TextAlign.Center,
                 )
+                if (error != null) {
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        text = error,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ElgenError,
+                        fontWeight = FontWeight.Medium,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
         },
         confirmButton = {

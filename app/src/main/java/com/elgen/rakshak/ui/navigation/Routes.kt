@@ -21,16 +21,3 @@ sealed class Screen(val route: String) {
     object Wallet : Screen("main/wallet")
     object Reimbursement : Screen("main/reimbursement")
 }
-
-data class BottomNavItem(
-    val screen: Screen,
-    val label: String,
-    val icon: ImageVector,
-)
-
-val bottomNavItems = listOf(
-    BottomNavItem(Screen.Home, "Home", Icons.Filled.Home),
-    BottomNavItem(Screen.Scan, "Scan", Icons.Filled.QrCodeScanner),
-    BottomNavItem(Screen.ScanHistory, "History", Icons.Filled.History),
-    BottomNavItem(Screen.Profile, "Profile", Icons.Filled.Person),
-)
