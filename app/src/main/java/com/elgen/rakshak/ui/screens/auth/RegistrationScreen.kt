@@ -20,18 +20,11 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.elgen.rakshak.ui.components.AddressDetailsFields
 import com.elgen.rakshak.ui.components.ElgenTextField
+import com.elgen.rakshak.ui.components.ElgenTopBar
 import com.elgen.rakshak.ui.components.GradientButton
 import com.elgen.rakshak.ui.theme.*
-
-private val indianStates = listOf(
-    "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh",
-    "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jharkhand", "Karnataka",
-    "Kerala", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya", "Mizoram",
-    "Nagaland", "Odisha", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu",
-    "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal",
-    "Delhi", "Jammu & Kashmir", "Ladakh",
-)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -41,7 +34,6 @@ fun RegistrationScreen(
     onBack: () -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    var showStateDropdown by remember { mutableStateOf(false) }
 
     LaunchedEffect(uiState.registrationSuccess) {
         if (uiState.registrationSuccess) onNavigateToBankSetup()
@@ -49,28 +41,15 @@ fun RegistrationScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = "Create Profile",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = ElgenOnNavy,
-                        )
-                        Text(
-                            text = "Step 1 of 2",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = ElgenOnNavy.copy(alpha = 0.7f),
-                        )
-                    }
-                },
+            ElgenTopBar(
+                title = "Create Profile",
+                subtitle = "Step 1 of 2",
+                showWalletBadge = false,
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = ElgenOnNavy)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = ElgenNavy),
             )
         },
         containerColor = ElgenBackground,
@@ -170,109 +149,26 @@ fun RegistrationScreen(
                     color = ElgenNavy,
                 )
 
-                // Address Line 1
-                ElgenTextField(
-                    value = uiState.addressLine1,
-                    onValueChange = viewModel::onAddressLine1Changed,
-                    label = "Address Line 1 *",
-                    isError = uiState.addressError != null,
-                    errorMessage = uiState.addressError,
-                    keyboardOptions = KeyboardOptions(
-                        capitalization = KeyboardCapitalization.Sentences,
-                        imeAction = ImeAction.Next,
-                    ),
+                AddressDetailsFields(
+                    addressLine1 = uiState.addressLine1,
+                    onAddressLine1Change = viewModel::onAddressLine1Changed,
+                    addressError = uiState.addressError,
+                    addressLine2 = uiState.addressLine2,
+                    onAddressLine2Change = viewModel::onAddressLine2Changed,
+                    pinCode = uiState.pinCode,
+                    onPinCodeChange = viewModel::onPinCodeChanged,
+                    pinCodeError = uiState.pinCodeError,
+                    isPinCodeLookupLoading = uiState.isPinCodeLookupLoading,
+                    state = uiState.state,
+                    onStateChange = viewModel::onStateChanged,
+                    district = uiState.district,
+                    onDistrictChange = viewModel::onDistrictChanged,
+                    city = uiState.city,
+                    onCityChange = viewModel::onCityChanged,
+                    cityError = uiState.cityError,
+                    cityOptions = uiState.cityOptions,
+                    isAddressAutoFilled = uiState.isAddressAutoFilled,
                 )
-
-                // Address Line 2
-                ElgenTextField(
-                    value = uiState.addressLine2,
-                    onValueChange = viewModel::onAddressLine2Changed,
-                    label = "Address Line 2 (Optional)",
-                    keyboardOptions = KeyboardOptions(
-                        capitalization = KeyboardCapitalization.Sentences,
-                        imeAction = ImeAction.Next,
-                    ),
-                )
-
-                // City & PIN in row
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    ElgenTextField(
-                        value = uiState.city,
-                        onValueChange = viewModel::onCityChanged,
-                        label = "City *",
-                        modifier = Modifier.weight(1f),
-                        isError = uiState.cityError != null,
-                        errorMessage = uiState.cityError,
-                        keyboardOptions = KeyboardOptions(
-                            capitalization = KeyboardCapitalization.Words,
-                            imeAction = ImeAction.Next,
-                        ),
-                    )
-                    ElgenTextField(
-                        value = uiState.pinCode,
-                        onValueChange = viewModel::onPinCodeChanged,
-                        label = "PIN Code *",
-                        modifier = Modifier.weight(1f),
-                        isError = uiState.pinCodeError != null,
-                        errorMessage = uiState.pinCodeError,
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Number,
-                            imeAction = ImeAction.Done,
-                        ),
-                    )
-                }
-
-                // State Dropdown
-                ExposedDropdownMenuBox(
-                    expanded = showStateDropdown,
-                    onExpandedChange = { showStateDropdown = it },
-                ) {
-                    OutlinedTextField(
-                        value = uiState.state,
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text("State *") },
-                        placeholder = { Text("Select state", color = ElgenSubText) },
-                        trailingIcon = {
-                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = showStateDropdown)
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .menuAnchor(MenuAnchorType.PrimaryNotEditable, enabled = true),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = ElgenOnBackground,
-                            unfocusedTextColor = ElgenOnBackground,
-                            focusedBorderColor = ElgenNavy,
-                            unfocusedBorderColor = ElgenOutline,
-                            focusedLabelColor = ElgenNavy,
-                            unfocusedLabelColor = ElgenOnSurfaceVariant,
-                        ),
-                    )
-                    ExposedDropdownMenu(
-                        expanded = showStateDropdown,
-                        onDismissRequest = { showStateDropdown = false },
-                        modifier = Modifier.heightIn(max = 280.dp),
-                        containerColor = ElgenSurface,
-                    ) {
-                        indianStates.forEach { state ->
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        text = state,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = if (state == uiState.state) ElgenNavy else ElgenOnBackground,
-                                        fontWeight = if (state == uiState.state) FontWeight.SemiBold else FontWeight.Normal,
-                                    )
-                                },
-                                onClick = {
-                                    viewModel.onStateChanged(state)
-                                    showStateDropdown = false
-                                },
-                            )
-                        }
-                    }
-                }
 
                 Spacer(Modifier.height(8.dp))
 

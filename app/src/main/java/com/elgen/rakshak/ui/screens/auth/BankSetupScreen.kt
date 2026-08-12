@@ -10,6 +10,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -24,6 +26,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.elgen.rakshak.ui.components.ElgenTextField
+import com.elgen.rakshak.ui.components.ElgenTopBar
 import com.elgen.rakshak.ui.components.GradientButton
 import com.elgen.rakshak.ui.theme.*
 
@@ -43,23 +46,10 @@ fun BankSetupScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = "Bank Account Setup",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = ElgenOnNavy,
-                        )
-                        Text(
-                            text = "Step 2 of 2",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = ElgenOnNavy.copy(alpha = 0.7f),
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = ElgenNavy),
+            ElgenTopBar(
+                title = "Bank Account Setup",
+                subtitle = "Step 2 of 2",
+                showWalletBadge = false,
             )
         },
         containerColor = ElgenBackground,
@@ -129,8 +119,8 @@ fun BankSetupScreen(
                     trailingIcon = {
                         IconButton(onClick = { showAccountNumber = !showAccountNumber }) {
                             Icon(
-                                imageVector = Icons.Default.Lock,
-                                contentDescription = "Toggle visibility",
+                                imageVector = if (showAccountNumber) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                contentDescription = if (showAccountNumber) "Hide account number" else "Show account number",
                                 tint = ElgenSubText,
                             )
                         }
@@ -160,8 +150,8 @@ fun BankSetupScreen(
                     trailingIcon = {
                         IconButton(onClick = { showConfirmAccountNumber = !showConfirmAccountNumber }) {
                             Icon(
-                                imageVector = Icons.Default.Lock,
-                                contentDescription = "Toggle visibility",
+                                imageVector = if (showConfirmAccountNumber) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                contentDescription = if (showConfirmAccountNumber) "Hide account number" else "Show account number",
                                 tint = ElgenSubText,
                             )
                         }

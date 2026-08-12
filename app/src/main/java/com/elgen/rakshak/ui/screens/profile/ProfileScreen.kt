@@ -1,23 +1,69 @@
 package com.elgen.rakshak.ui.screens.profile
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.AccountBalance
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Help
+import androidx.compose.material.icons.filled.Logout
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.WifiOff
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -26,22 +72,63 @@ import com.elgen.rakshak.data.models.BankAccountStatus
 import com.elgen.rakshak.ui.components.ElgenDivider
 import com.elgen.rakshak.ui.components.ElgenTopBar
 import com.elgen.rakshak.ui.components.GradientButton
-import com.elgen.rakshak.ui.theme.*
+import com.elgen.rakshak.ui.theme.ElgenBackground
+import com.elgen.rakshak.ui.theme.ElgenError
+import com.elgen.rakshak.ui.theme.ElgenNavy
+import com.elgen.rakshak.ui.theme.ElgenNavyContainer
+import com.elgen.rakshak.ui.theme.ElgenOnBackground
+import com.elgen.rakshak.ui.theme.ElgenOnNavy
+import com.elgen.rakshak.ui.theme.ElgenSubText
+import com.elgen.rakshak.ui.theme.ElgenSuccess
+import com.elgen.rakshak.ui.theme.ElgenSurface
+import com.elgen.rakshak.ui.theme.ElgenWarning
+
+private fun openWhatsAppSupport(context: Context, whatsappNumber: String) {
+    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$whatsappNumber"))
+    try {
+        context.startActivity(intent)
+    } catch (e: ActivityNotFoundException) {
+        Toast.makeText(context, "No app found to open WhatsApp", Toast.LENGTH_SHORT).show()
+    }
+}
 
 @Composable
 fun ProfileScreen(
     onLogout: () -> Unit,
     onNavigateToBankSetup: () -> Unit = {},
     onNavigateToNotifications: () -> Unit = {},
+    onNavigateToEditProfile: () -> Unit = {},
     viewModel: ProfileViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
     var showLogoutDialog by remember { mutableStateOf(false) }
 
+    // Re-fetch every time Profile becomes the active screen again (e.g. returning from Edit Profile).
+    LaunchedEffect(Unit) {
+        viewModel.loadProfile()
+    }
+
     Scaffold(
         topBar = {
-            ElgenTopBar(title = "Profile", walletPoints = uiState.walletPoints)
+            ElgenTopBar(
+                title = "Profile",
+                walletPoints = uiState.walletPoints,
+                actions = {
+                    IconButton(onClick = onNavigateToEditProfile) {
+                        Icon(
+                            Icons.Default.Edit,
+                            contentDescription = "Edit Profile",
+                            tint = ElgenOnNavy
+                        )
+                    }
+                },
+            )
         },
+        // Bottom dropped: this screen only ever appears as a tab under MainScreen, whose own
+        // bottom nav bar already reserves/covers the system navigation bar inset. Reserving it
+        // again here (the Scaffold default) would double-count it and leave a grey gap between
+        // this screen's content and the nav bar.
+        contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top),
         containerColor = ElgenBackground,
     ) { padding ->
         Box(
@@ -131,54 +218,56 @@ private fun ProfileContent(
     onNavigateToBankSetup: () -> Unit,
     onNavigateToNotifications: () -> Unit,
 ) {
+    val context = LocalContext.current
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState()),
     ) {
         // Header card
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(ElgenNavy, ElgenNavyLight)))
-                .padding(24.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(64.dp)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.2f)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = uiState.profile?.fullName?.firstOrNull()?.uppercase() ?: "C",
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = Color.White,
-                        fontWeight = FontWeight.ExtraBold,
-                    )
-                }
-                Spacer(Modifier.width(16.dp))
-                Column {
-                    Text(
-                        text = uiState.profile?.fullName ?: "",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = Color.White,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        text = uiState.profile?.mobile?.let { "+91 $it" } ?: "",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.8f),
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    AccountStatusChip(status = uiState.profile?.status?.name ?: "")
-                }
-            }
-        }
+        /*  Box(
+              modifier = Modifier
+                  .fillMaxWidth()
+                  .background(Brush.verticalGradient(listOf(ElgenNavy, ElgenNavyLight)))
+                  .padding(24.dp),
+          ) {
+              Row(verticalAlignment = Alignment.CenterVertically) {
+                  Box(
+                      modifier = Modifier
+                          .size(64.dp)
+                          .clip(CircleShape)
+                          .background(Color.White.copy(alpha = 0.2f)),
+                      contentAlignment = Alignment.Center,
+                  ) {
+                      Text(
+                          text = uiState.profile?.fullName?.firstOrNull()?.uppercase() ?: "C",
+                          style = MaterialTheme.typography.headlineSmall,
+                          color = Color.White,
+                          fontWeight = FontWeight.ExtraBold,
+                      )
+                  }
+                  Spacer(Modifier.width(16.dp))
+                  Column {
+                      Text(
+                          text = uiState.profile?.fullName ?: "",
+                          style = MaterialTheme.typography.titleMedium,
+                          color = Color.White,
+                          fontWeight = FontWeight.Bold,
+                      )
+                      Text(
+                          text = uiState.profile?.mobile?.let { "+91 $it" } ?: "",
+                          style = MaterialTheme.typography.bodySmall,
+                          color = Color.White.copy(alpha = 0.8f),
+                      )
+                      Spacer(Modifier.height(6.dp))
+                      AccountStatusChip(status = uiState.profile?.status?.name ?: "")
+                  }
+              }
+          }
 
-        Spacer(Modifier.height(16.dp))
-
+          Spacer(Modifier.height(16.dp))
+  */
         // Personal Details
         ProfileSectionCard(title = "Personal Details", icon = Icons.Default.Person) {
             uiState.profile?.let { profile ->
@@ -188,7 +277,13 @@ private fun ProfileContent(
                 if (!profile.addressLine1.isNullOrBlank()) {
                     ProfileRow(
                         "Address",
-                        buildAddress(profile.addressLine1, profile.addressLine2, profile.city, profile.state, profile.pinCode),
+                        buildAddress(
+                            profile.addressLine1,
+                            profile.addressLine2,
+                            profile.city,
+                            profile.state,
+                            profile.pinCode
+                        ),
                     )
                 }
             }
@@ -211,22 +306,6 @@ private fun ProfileContent(
                     Text("Status", style = MaterialTheme.typography.bodySmall, color = ElgenSubText)
                     BankStatusChip(bank.status)
                 }
-                Spacer(Modifier.height(12.dp))
-                OutlinedButton(
-                    onClick = {},
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.fillMaxWidth(),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, ElgenNavy),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = ElgenNavy),
-                ) {
-                    Icon(Icons.Default.Edit, null, modifier = Modifier.size(16.dp), tint = ElgenNavy)
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        "Request Account Change",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = ElgenNavy,
-                    )
-                }
             } ?: run {
                 Text(
                     text = "No bank account linked",
@@ -244,9 +323,18 @@ private fun ProfileContent(
                         contentColor = ElgenOnNavy,
                     ),
                 ) {
-                    Icon(Icons.Default.Add, null, modifier = Modifier.size(16.dp), tint = ElgenOnNavy)
+                    Icon(
+                        Icons.Default.Add,
+                        null,
+                        modifier = Modifier.size(16.dp),
+                        tint = ElgenOnNavy
+                    )
                     Spacer(Modifier.width(6.dp))
-                    Text("Add Bank Account", style = MaterialTheme.typography.labelMedium, color = ElgenOnNavy)
+                    Text(
+                        "Add Bank Account",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = ElgenOnNavy
+                    )
                 }
             }
         }
@@ -264,7 +352,7 @@ private fun ProfileContent(
             ProfileActionRow(
                 icon = Icons.Default.Help,
                 label = "Help & Support",
-                onClick = {},
+                onClick = { openWhatsAppSupport(context, uiState.supportWhatsappNumber) },
             )
             ElgenDivider(modifier = Modifier.padding(vertical = 2.dp))
             ProfileActionRow(
@@ -297,7 +385,7 @@ private fun ProfileSectionCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = ElgenSurface),
         elevation = CardDefaults.cardElevation(1.dp),
@@ -332,7 +420,12 @@ private fun ProfileRow(label: String, value: String) {
     Column(modifier = Modifier.padding(vertical = 6.dp)) {
         Text(label, style = MaterialTheme.typography.labelSmall, color = ElgenSubText)
         Spacer(Modifier.height(2.dp))
-        Text(value, style = MaterialTheme.typography.bodyMedium, color = ElgenOnBackground, fontWeight = FontWeight.Medium)
+        Text(
+            value,
+            style = MaterialTheme.typography.bodyMedium,
+            color = ElgenOnBackground,
+            fontWeight = FontWeight.Medium
+        )
     }
     ElgenDivider(modifier = Modifier.padding(bottom = 2.dp))
 }
@@ -353,7 +446,12 @@ private fun ProfileActionRow(
             .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, null, tint = if (enabled) tint else ElgenSubText, modifier = Modifier.size(20.dp))
+        Icon(
+            icon,
+            null,
+            tint = if (enabled) tint else ElgenSubText,
+            modifier = Modifier.size(20.dp)
+        )
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -367,7 +465,12 @@ private fun ProfileActionRow(
             }
         }
         if (enabled) {
-            Icon(Icons.Default.ChevronRight, null, tint = ElgenSubText, modifier = Modifier.size(18.dp))
+            Icon(
+                Icons.Default.ChevronRight,
+                null,
+                tint = ElgenSubText,
+                modifier = Modifier.size(18.dp)
+            )
         }
     }
 }
@@ -413,7 +516,13 @@ private fun BankStatusChip(status: BankAccountStatus) {
     }
 }
 
-private fun buildAddress(line1: String?, line2: String?, city: String?, state: String?, pin: String?): String {
+private fun buildAddress(
+    line1: String?,
+    line2: String?,
+    city: String?,
+    state: String?,
+    pin: String?
+): String {
     return buildString {
         if (!line1.isNullOrBlank()) append(line1)
         if (!line2.isNullOrBlank()) append(", $line2")

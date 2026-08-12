@@ -38,6 +38,7 @@ class MockInterceptor : Interceptor {
             path.contains("notifications") && method == "PATCH" -> MARK_NOTIFICATION_READ
             path.contains("notifications")               -> NOTIFICATIONS_LIST
             path.contains("banners")                     -> BANNERS
+            path.contains("version-config")               -> VERSION_CONFIG
             else                                         -> NOT_FOUND
         }
 
@@ -438,6 +439,23 @@ class MockInterceptor : Interceptor {
                   "targetUrl": null
                 }
               ],
+              "message": null,
+              "error": null
+            }"""
+
+        // versionCode 3 == the current app/build.gradle.kts versionCode, so this mock is a no-op
+        // by default. Bump latestVersionCode above 3 to test the flexible-update dialog, or raise
+        // minimumSupportedVersionCode above 3 (or set forceUpdate true) to test the force-update dialog.
+        private const val VERSION_CONFIG = """
+            {
+              "success": true,
+              "data": {
+                "supportWhatsappNumber": "917501857793",
+                "minReimbursementPoints": 1000,
+                "latestVersionCode": 3,
+                "minimumSupportedVersionCode": 1,
+                "forceUpdate": false
+              },
               "message": null,
               "error": null
             }"""

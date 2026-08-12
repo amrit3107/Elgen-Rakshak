@@ -259,11 +259,24 @@ data class PaginatedResponse<T>(
     val perPage: Int get() = pagination?.limit ?: perPageFlat
 }
 
+// ── Version Config ────────────────────────────────────────────────────────────
+
+// Fetched once at app startup (see SplashViewModel) and cached in SessionManager;
+// values are read from there rather than this response object directly.
+data class VersionConfigResponse(
+    @SerializedName("supportWhatsappNumber") val supportWhatsappNumber: String?,
+    @SerializedName("minReimbursementPoints") val minReimbursementPoints: Int?,
+    @SerializedName("latestVersionCode") val latestVersionCode: Int?,
+    @SerializedName("minimumSupportedVersionCode") val minimumSupportedVersionCode: Int?,
+    @SerializedName("forceUpdate") val forceUpdate: Boolean?,
+)
+
 // ── CMS Banner ────────────────────────────────────────────────────────────────
 
 data class Banner(
     @SerializedName("id") val id: String,
     @SerializedName("imageUrl") val imageUrl: String,
+    @SerializedName(value = "videoUrl", alternate = ["video_url"]) val videoUrl: String? = null,
     @SerializedName("title") val title: String?,
     @SerializedName("targetUrl") val linkUrl: String?,
 )
@@ -296,4 +309,26 @@ data class ChangeRequest(
 data class CarpenterChangeRequestBody(
     @SerializedName("type") val type: String,
     @SerializedName("requestedData") val requestedData: Map<String, String>,
+)
+
+// ── Pincode Lookup (India Post API) ──────────────────────────────────────────
+
+data class PincodeLookupResult(
+    @SerializedName("Status") val status: String?,
+    @SerializedName("PostOffice") val postOffices: List<PostOffice>?,
+)
+
+data class PostOffice(
+    @SerializedName("Name") val name: String?,
+    @SerializedName("District") val district: String?,
+    @SerializedName("State") val state: String?,
+)
+
+data class PincodeLookup(
+    val state: String,
+    val district: String,
+    // Post-office locality names for this pincode — the same pincode can cover
+    // several localities, so the user picks the right one from a dropdown
+    // instead of it being auto-filled/locked like State and District.
+    val cityOptions: List<String>,
 )

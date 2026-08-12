@@ -1,7 +1,12 @@
 package com.elgen.rakshak.di
 
+import android.content.Context
+import coil.ImageLoader
+import coil.disk.DiskCache
+import coil.memory.MemoryCache
 import com.elgen.rakshak.BuildConfig
 import com.elgen.rakshak.data.api.ApiService
+import com.elgen.rakshak.data.api.PincodeApiService
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
 import com.google.gson.TypeAdapter
@@ -13,13 +18,20 @@ import com.google.gson.stream.JsonWriter
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import java.util.concurrent.TimeUnit
+import javax.inject.Qualifier
 import javax.inject.Singleton
+
+/** Distinguishes the India Post pincode-lookup client from the main Elgen backend client. */
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class PincodeApi
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -69,6 +81,52 @@ object NetworkModule {
     @Singleton
     fun provideApiService(retrofit: Retrofit): ApiService =
         retrofit.create(ApiService::class.java)
+
+    @Provides
+    @Singleton
+    @PincodeApi
+    fun providePincodeOkHttpClient(loggingInterceptor: HttpLoggingInterceptor): OkHttpClient =
+        OkHttpClient.Builder()
+            .addNetworkInterceptor(loggingInterceptor)
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(15, TimeUnit.SECONDS)
+            .writeTimeout(15, TimeUnit.SECONDS)
+            .build()
+
+    @Provides
+    @Singleton
+    @PincodeApi
+    fun providePincodeRetrofit(@PincodeApi okHttpClient: OkHttpClient, gson: Gson): Retrofit =
+        Retrofit.Builder()
+            .baseUrl("https://api.postalpincode.in/")
+            .client(okHttpClient)
+            .addConverterFactory(GsonConverterFactory.create(gson))
+            .build()
+
+    @Provides
+    @Singleton
+    fun providePincodeApiService(@PincodeApi retrofit: Retrofit): PincodeApiService =
+        retrofit.create(PincodeApiService::class.java)
+
+    // Used for banner images (and anything else loaded via coil.compose.AsyncImage). Deliberately
+    // NOT built on the app's own OkHttpClient — that one carries auth headers/TokenAuthenticator/
+    // MockInterceptor wiring meant for the Elgen API, none of which image hosts need or want.
+    @Provides
+    @Singleton
+    fun provideImageLoader(@ApplicationContext context: Context): ImageLoader =
+        ImageLoader.Builder(context)
+            .memoryCache {
+                MemoryCache.Builder(context)
+                    .maxSizePercent(0.25)
+                    .build()
+            }
+            .diskCache {
+                DiskCache.Builder()
+                    .directory(context.cacheDir.resolve("image_cache"))
+                    .maxSizeBytes(100L * 1024 * 1024)
+                    .build()
+            }
+            .build()
 }
 
 /**

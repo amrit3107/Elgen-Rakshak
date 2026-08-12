@@ -21,6 +21,7 @@ data class ProfileUiState(
     val isLoading: Boolean = false,
     val profile: CarpenterProfile? = null,
     val walletPoints: Int = 0,
+    val supportWhatsappNumber: String = SessionManager.DEFAULT_SUPPORT_WHATSAPP_NUMBER,
     val error: String? = null,
 )
 
@@ -34,7 +35,13 @@ class ProfileViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(ProfileUiState())
     val uiState: StateFlow<ProfileUiState> = _uiState.asStateFlow()
 
-    init { loadProfile() }
+    init {
+        viewModelScope.launch {
+            sessionManager.supportWhatsappNumber.collect { number ->
+                _uiState.update { it.copy(supportWhatsappNumber = number) }
+            }
+        }
+    }
 
     fun loadProfile() {
         viewModelScope.launch {

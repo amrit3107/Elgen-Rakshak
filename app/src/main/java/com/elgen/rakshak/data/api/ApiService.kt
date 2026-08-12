@@ -25,6 +25,7 @@ interface ApiService {
         @Body request: RegisterCarpenterRequest,
     ): Response<ApiResponse<RegisterResponse>>
 
+
     @GET("carpenters/me")
     suspend fun getProfile(
         @Header("Authorization") token: String,
@@ -115,6 +116,11 @@ interface ApiService {
 
     @GET("banners")
     suspend fun getBanners(): Response<ApiResponse<List<Banner>>>
+
+    // ── Version Config ────────────────────────────────────────────────────────
+
+    @GET("version-config")
+    suspend fun getVersionConfig(): Response<ApiResponse<VersionConfigResponse>>
 
     // ── Home Stats ────────────────────────────────────────────────────────────
 

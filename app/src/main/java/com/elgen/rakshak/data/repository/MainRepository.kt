@@ -7,6 +7,7 @@ import com.elgen.rakshak.BuildConfig
 import com.elgen.rakshak.data.api.ApiService
 import com.elgen.rakshak.data.local.SessionManager
 import com.elgen.rakshak.data.models.*
+import com.google.firebase.crashlytics.FirebaseCrashlytics
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.firstOrNull
 import javax.inject.Inject
@@ -39,6 +40,10 @@ class MainRepository @Inject constructor(
 
     suspend fun getBanners(): Result<List<Banner>> = safeCall {
         apiService.getBanners()
+    }
+
+    suspend fun getVersionConfig(): Result<VersionConfigResponse> = safeCall {
+        apiService.getVersionConfig()
     }
 
     suspend fun scanQr(qrCode: String, lat: Double?, lng: Double?, city: String? = null): Result<QrScanResponse> = safeCall {
@@ -125,6 +130,7 @@ private suspend fun <T> safeCall(block: suspend () -> retrofit2.Response<ApiResp
             Result.Error(message, response.code())
         }
     } catch (e: Exception) {
+        FirebaseCrashlytics.getInstance().recordException(e)
         Result.Error(e.message ?: "Network error")
     }
 }
