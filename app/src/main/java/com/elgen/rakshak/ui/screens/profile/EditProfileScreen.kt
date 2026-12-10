@@ -24,6 +24,7 @@ import com.elgen.rakshak.ui.components.ElgenTextField
 import com.elgen.rakshak.ui.components.ElgenTopBar
 import com.elgen.rakshak.ui.components.ErrorBanner
 import com.elgen.rakshak.ui.components.GradientButton
+import com.elgen.rakshak.ui.components.IdDocumentsSection
 import com.elgen.rakshak.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -133,6 +134,24 @@ fun EditProfileScreen(
                 cityError = uiState.cityError,
                 cityOptions = uiState.cityOptions,
                 isAddressAutoFilled = uiState.isAddressAutoFilled,
+            )
+
+            HorizontalDivider(color = ElgenOutlineVariant)
+
+            Text(
+                text = "Identity Documents",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = ElgenNavy,
+            )
+
+            IdDocumentsSection(
+                frontImage = uiState.aadharFrontImage,
+                backImage = uiState.aadharBackImage,
+                onFrontPicked = viewModel::onAadharFrontPicked,
+                onBackPicked = viewModel::onAadharBackPicked,
+                isUploadingFront = uiState.isUploadingAadharFront,
+                isUploadingBack = uiState.isUploadingAadharBack,
             )
 
             if (uiState.error != null) {

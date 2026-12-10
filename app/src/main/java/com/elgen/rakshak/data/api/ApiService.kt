@@ -1,6 +1,7 @@
 package com.elgen.rakshak.data.api
 
 import com.elgen.rakshak.data.models.*
+import okhttp3.MultipartBody
 import retrofit2.Response
 import retrofit2.http.*
 
@@ -35,6 +36,14 @@ interface ApiService {
     suspend fun updateProfile(
         @Header("Authorization") token: String,
         @Body request: RegisterCarpenterRequest,
+    ): Response<ApiResponse<CarpenterProfile>>
+
+    @Multipart
+    @POST("carpenters/me/documents")
+    suspend fun uploadIdDocuments(
+        @Header("Authorization") token: String,
+        @Part aadharFront: MultipartBody.Part?,
+        @Part aadharBack: MultipartBody.Part?,
     ): Response<ApiResponse<CarpenterProfile>>
 
     // ── Bank Account ──────────────────────────────────────────────────────────

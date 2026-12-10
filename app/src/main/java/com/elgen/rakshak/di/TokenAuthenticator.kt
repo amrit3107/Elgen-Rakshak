@@ -24,6 +24,11 @@ class TokenAuthenticator @Inject constructor(
 
         if (originalResponse.code != 401) return originalResponse
 
+        // auth/refresh runs on this same OkHttpClient, so a 401 from the refresh call itself
+        // would otherwise re-enter this interceptor recursively. Its retries are already owned
+        // by the loop below (MAX_REFRESH_ATTEMPTS) — don't let it loop back into itself.
+        if (chain.request().url.encodedPath.endsWith("auth/refresh")) return originalResponse
+
         val requestToken = chain.request().header("Authorization")?.removePrefix("Bearer ")
 
         val newToken = synchronized(this) {

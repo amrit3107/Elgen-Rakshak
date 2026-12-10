@@ -24,6 +24,7 @@ import com.elgen.rakshak.ui.components.AddressDetailsFields
 import com.elgen.rakshak.ui.components.ElgenTextField
 import com.elgen.rakshak.ui.components.ElgenTopBar
 import com.elgen.rakshak.ui.components.GradientButton
+import com.elgen.rakshak.ui.components.IdDocumentsSection
 import com.elgen.rakshak.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -169,6 +170,30 @@ fun RegistrationScreen(
                     cityOptions = uiState.cityOptions,
                     isAddressAutoFilled = uiState.isAddressAutoFilled,
                 )
+
+                HorizontalDivider(color = ElgenOutlineVariant)
+
+                Text(
+                    text = "Identity Verification",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = ElgenNavy,
+                )
+
+                IdDocumentsSection(
+                    frontImage = uiState.aadharFrontUri,
+                    backImage = uiState.aadharBackUri,
+                    onFrontPicked = viewModel::onAadharFrontPicked,
+                    onBackPicked = viewModel::onAadharBackPicked,
+                )
+
+                if (uiState.aadharError != null) {
+                    Text(
+                        text = uiState.aadharError!!,
+                        color = ElgenError,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
 
                 Spacer(Modifier.height(8.dp))
 

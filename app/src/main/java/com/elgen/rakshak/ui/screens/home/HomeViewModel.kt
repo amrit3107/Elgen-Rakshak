@@ -57,7 +57,8 @@ class HomeViewModel @Inject constructor(
                     // Empty data (no banners configured yet on the backend) falls back to the
                     // default set too, same as a failed call.
                     is Result.Success -> _uiState.update { it.copy(banners = result.data.ifEmpty { defaultBanners() }) }
-                    else -> _uiState.update { it.copy(banners = defaultBanners()) }
+                    else -> _uiState.update { it.copy(banners = 
+                        defaultBanners()) }
                 }
             }
 
@@ -107,23 +108,23 @@ class HomeViewModel @Inject constructor(
         Banner(
             id = "default-1",
             imageUrl = "android.resource://${BuildConfig.APPLICATION_ID}/drawable/banner_guru_purnima_1",
-            title = "A True Guru Builds. We Provide The Foundation.",
+            title = "",
             linkUrl = null,
         ),
         Banner(
             id = "default-2",
             imageUrl = "android.resource://${BuildConfig.APPLICATION_ID}/drawable/banner_guru_purnima_2",
-            title = "Crafted With Excellence, Built For Generations.",
+            title = "",
             linkUrl = null,
         ),
         // TEST-ONLY: exercises the video-banner render path until a real video creative exists.
-        Banner(
+      /*  Banner(
             id = "default-3",
             imageUrl = "",
             videoUrl = "https://dafit.beatxp.com/mainHomeScreen/Temp/640%20x%20380-2.mp4",
             title = null,
             linkUrl = null,
-        ),
+        ),*/
     )
 
     companion object {

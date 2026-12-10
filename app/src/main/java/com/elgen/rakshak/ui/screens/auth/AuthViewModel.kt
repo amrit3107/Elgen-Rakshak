@@ -1,5 +1,6 @@
 package com.elgen.rakshak.ui.screens.auth
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.elgen.rakshak.data.local.SessionManager
@@ -43,6 +44,11 @@ data class AuthUiState(
     val isPinCodeLookupLoading: Boolean = false,
     val isAddressAutoFilled: Boolean = false,
     val registrationSuccess: Boolean = false,
+
+    // ID documents (collected at registration, uploaded once the account exists)
+    val aadharFrontUri: Uri? = null,
+    val aadharBackUri: Uri? = null,
+    val aadharError: String? = null,
 
     // Bank form
     val accountNumber: String = "",
@@ -184,6 +190,9 @@ class AuthViewModel @Inject constructor(
         }
     }
 
+    fun onAadharFrontPicked(uri: Uri) = _uiState.update { it.copy(aadharFrontUri = uri, aadharError = null) }
+    fun onAadharBackPicked(uri: Uri) = _uiState.update { it.copy(aadharBackUri = uri, aadharError = null) }
+
     fun submitRegistration() {
         val state = _uiState.value
         var hasError = false
@@ -201,6 +210,10 @@ class AuthViewModel @Inject constructor(
         }
         if (state.pinCode.length != 6) {
             _uiState.update { it.copy(pinCodeError = "Enter a valid 6-digit PIN code") }
+            hasError = true
+        }
+        if (state.aadharFrontUri == null || state.aadharBackUri == null) {
+            _uiState.update { it.copy(aadharError = "Please upload Aadhar card front and back photos") }
             hasError = true
         }
         if (hasError) return
@@ -221,6 +234,9 @@ class AuthViewModel @Inject constructor(
                 is Result.Success -> {
                     // New carpenter just registered — register device token now
                     registerFcmToken()
+                    // Upload the Aadhar photos collected above; a failure here shouldn't block
+                    // onboarding since the carpenter can retry from Profile later.
+                    mainRepository.uploadIdDocuments(state.aadharFrontUri, state.aadharBackUri)
                     _uiState.update { it.copy(isLoading = false, registrationSuccess = true) }
                 }
                 is Result.Error -> _uiState.update { it.copy(isLoading = false, error = result.message) }

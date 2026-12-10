@@ -1,6 +1,7 @@
 package com.elgen.rakshak.data.repository
 
 import android.content.Context
+import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import com.elgen.rakshak.BuildConfig
@@ -10,6 +11,9 @@ import com.elgen.rakshak.data.models.*
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.firstOrNull
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.toRequestBody
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -28,6 +32,23 @@ class MainRepository @Inject constructor(
 
     suspend fun updateProfile(request: RegisterCarpenterRequest): Result<CarpenterProfile> = safeCall {
         apiService.updateProfile(token()!!, request)
+    }
+
+    suspend fun uploadIdDocuments(
+        aadharFrontUri: Uri? = null,
+        aadharBackUri: Uri? = null,
+    ): Result<CarpenterProfile> = safeCall {
+        apiService.uploadIdDocuments(
+            token()!!,
+            aadharFrontUri?.toDocumentPart("aadharFront"),
+            aadharBackUri?.toDocumentPart("aadharBack"),
+        )
+    }
+
+    private fun Uri.toDocumentPart(partName: String): MultipartBody.Part {
+        val bytes = context.contentResolver.openInputStream(this)!!.use { it.readBytes() }
+        val body = bytes.toRequestBody("image/jpeg".toMediaType())
+        return MultipartBody.Part.createFormData(partName, "$partName.jpg", body)
     }
 
     suspend fun getBankAccount(): Result<BankAccount> = safeCall {

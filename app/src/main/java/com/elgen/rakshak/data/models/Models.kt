@@ -74,6 +74,8 @@ data class CarpenterProfile(
     @SerializedName("status") val status: AccountStatus?,
     @SerializedName("wallet") val wallet: WalletStats?,
     @SerializedName("bankAccount") val bankAccount: BankAccount?,
+    @SerializedName(value = "aadharFrontUrl", alternate = ["aadhar_front_url"]) val aadharFrontUrl: String?,
+    @SerializedName(value = "aadharBackUrl", alternate = ["aadhar_back_url"]) val aadharBackUrl: String?,
 ) {
     // Server sends wallet.accumulatedPoints, not a flat walletPoints field
     val walletPoints: Int get() = wallet?.accumulatedPoints ?: 0
@@ -269,16 +271,19 @@ data class VersionConfigResponse(
     @SerializedName("latestVersionCode") val latestVersionCode: Int?,
     @SerializedName("minimumSupportedVersionCode") val minimumSupportedVersionCode: Int?,
     @SerializedName("forceUpdate") val forceUpdate: Boolean?,
+    // Occasion key (e.g. "DIWALI", "HOLI", "CHRISTMAS", "NEW_YEAR") driving the seasonal
+    // app-icon alias — see AppIconTheme.fromKey(). Null/unrecognized/absent means DEFAULT.
+    @SerializedName(value = "iconTheme", alternate = ["icon_theme"]) val iconTheme: String?,
 )
 
 // ── CMS Banner ────────────────────────────────────────────────────────────────
 
 data class Banner(
     @SerializedName("id") val id: String,
-    @SerializedName("imageUrl") val imageUrl: String,
+    @SerializedName(value = "imageUrl", alternate = ["image_url"]) val imageUrl: String?,
     @SerializedName(value = "videoUrl", alternate = ["video_url"]) val videoUrl: String? = null,
     @SerializedName("title") val title: String?,
-    @SerializedName("targetUrl") val linkUrl: String?,
+    @SerializedName(value = "targetUrl", alternate = ["target_url"]) val linkUrl: String?,
 )
 
 // ── Home Stats ────────────────────────────────────────────────────────────────

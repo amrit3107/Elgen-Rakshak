@@ -1,5 +1,6 @@
 package com.elgen.rakshak.ui.screens.profile
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.elgen.rakshak.data.models.RegisterCarpenterRequest
@@ -31,6 +32,12 @@ data class EditProfileUiState(
     val pinCode: String = "",
     val isPinCodeLookupLoading: Boolean = false,
     val isAddressAutoFilled: Boolean = false,
+    // Holds either a remote URL (String, already uploaded) or a freshly picked local Uri
+    // (optimistic preview while the upload is in flight).
+    val aadharFrontImage: Any? = null,
+    val aadharBackImage: Any? = null,
+    val isUploadingAadharFront: Boolean = false,
+    val isUploadingAadharBack: Boolean = false,
     val fullNameError: String? = null,
     val addressError: String? = null,
     val cityError: String? = null,
@@ -68,6 +75,8 @@ class EditProfileViewModel @Inject constructor(
                             city = profile.city ?: "",
                             state = profile.state ?: "",
                             pinCode = profile.pinCode ?: "",
+                            aadharFrontImage = profile.aadharFrontUrl,
+                            aadharBackImage = profile.aadharBackUrl,
                         )
                     }
                 }
@@ -130,6 +139,34 @@ class EditProfileViewModel @Inject constructor(
                         cityOptions = emptyList(),
                     )
                 }
+            }
+        }
+    }
+
+    // Document uploads are independent of saveProfile() — the endpoint is multipart, not
+    // part of the RegisterCarpenterRequest JSON body — so each pick uploads immediately.
+    fun onAadharFrontPicked(uri: Uri) {
+        _uiState.update { it.copy(aadharFrontImage = uri, isUploadingAadharFront = true, error = null) }
+        viewModelScope.launch {
+            when (val result = repository.uploadIdDocuments(aadharFrontUri = uri)) {
+                is Result.Success -> _uiState.update {
+                    it.copy(isUploadingAadharFront = false, aadharFrontImage = result.data.aadharFrontUrl)
+                }
+                is Result.Error -> _uiState.update { it.copy(isUploadingAadharFront = false, error = result.message) }
+                else -> Unit
+            }
+        }
+    }
+
+    fun onAadharBackPicked(uri: Uri) {
+        _uiState.update { it.copy(aadharBackImage = uri, isUploadingAadharBack = true, error = null) }
+        viewModelScope.launch {
+            when (val result = repository.uploadIdDocuments(aadharBackUri = uri)) {
+                is Result.Success -> _uiState.update {
+                    it.copy(isUploadingAadharBack = false, aadharBackImage = result.data.aadharBackUrl)
+                }
+                is Result.Error -> _uiState.update { it.copy(isUploadingAadharBack = false, error = result.message) }
+                else -> Unit
             }
         }
     }

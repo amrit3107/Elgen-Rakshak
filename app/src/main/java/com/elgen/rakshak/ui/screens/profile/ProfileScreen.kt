@@ -29,6 +29,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
@@ -68,10 +69,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.elgen.rakshak.BuildConfig
 import com.elgen.rakshak.data.models.BankAccountStatus
 import com.elgen.rakshak.ui.components.ElgenDivider
 import com.elgen.rakshak.ui.components.ElgenTopBar
 import com.elgen.rakshak.ui.components.GradientButton
+import com.elgen.rakshak.ui.components.IdDocumentsSection
 import com.elgen.rakshak.ui.theme.ElgenBackground
 import com.elgen.rakshak.ui.theme.ElgenError
 import com.elgen.rakshak.ui.theme.ElgenNavy
@@ -291,6 +294,19 @@ private fun ProfileContent(
 
         Spacer(Modifier.height(12.dp))
 
+        // Identity Documents
+        ProfileSectionCard(title = "Identity Documents", icon = Icons.Default.Badge) {
+            IdDocumentsSection(
+                frontImage = uiState.profile?.aadharFrontUrl,
+                backImage = uiState.profile?.aadharBackUrl,
+                onFrontPicked = {},
+                onBackPicked = {},
+                editable = false,
+            )
+        }
+
+        Spacer(Modifier.height(12.dp))
+
         // Bank Details
         ProfileSectionCard(title = "Bank Details", icon = Icons.Default.AccountBalance) {
             uiState.profile?.bankAccount?.let { bank ->
@@ -371,6 +387,16 @@ private fun ProfileContent(
                 subtitle = "Contact support to delete your account",
             )
         }
+
+        Text(
+            text = "Version ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+            style = MaterialTheme.typography.labelSmall,
+            color = ElgenSubText,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp),
+        )
 
         Spacer(Modifier.height(24.dp))
     }

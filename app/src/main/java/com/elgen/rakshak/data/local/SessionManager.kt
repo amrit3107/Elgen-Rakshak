@@ -36,6 +36,7 @@ class SessionManager @Inject constructor(
         val LATEST_VERSION_CODE = intPreferencesKey("latest_version_code")
         val MINIMUM_SUPPORTED_VERSION_CODE = intPreferencesKey("minimum_supported_version_code")
         val FORCE_UPDATE = booleanPreferencesKey("force_update")
+        val APPLIED_ICON_THEME = stringPreferencesKey("applied_icon_theme")
     }
 
     private val _logoutEvent = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
@@ -66,6 +67,10 @@ class SessionManager @Inject constructor(
     val minimumSupportedVersionCode: Flow<Int?> =
         context.dataStore.data.map { it[Keys.MINIMUM_SUPPORTED_VERSION_CODE] }
     val forceUpdate: Flow<Boolean> = context.dataStore.data.map { it[Keys.FORCE_UPDATE] ?: false }
+
+    // Last launcher-icon theme actually applied via AppIconManager — compared against the
+    // server's current iconTheme key each splash fetch so we only re-toggle on a real change.
+    val appliedIconTheme: Flow<String?> = context.dataStore.data.map { it[Keys.APPLIED_ICON_THEME] }
 
     /** Reads token + status in a single atomic DataStore snapshot — use for routing decisions. */
     val sessionAuthState: Flow<Pair<String?, String?>> = context.dataStore.data.map { prefs ->
@@ -127,6 +132,10 @@ class SessionManager @Inject constructor(
         }
     }
 
+    suspend fun saveAppliedIconTheme(theme: String) {
+        context.dataStore.edit { it[Keys.APPLIED_ICON_THEME] = theme }
+    }
+
     // Clears auth/session data only — app-level config (support number, min reimbursement
     // points, update info) is device-scoped, not user-scoped, and survives logout.
     suspend fun clearSession() {
@@ -145,6 +154,6 @@ class SessionManager @Inject constructor(
 
     companion object {
         const val DEFAULT_SUPPORT_WHATSAPP_NUMBER = "917501857793"
-        const val DEFAULT_MIN_REIMBURSEMENT_POINTS = 1000
+        const val DEFAULT_MIN_REIMBURSEMENT_POINTS = 0
     }
 }

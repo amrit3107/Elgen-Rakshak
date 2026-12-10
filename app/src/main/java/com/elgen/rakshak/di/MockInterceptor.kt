@@ -446,6 +446,8 @@ class MockInterceptor : Interceptor {
         // versionCode 3 == the current app/build.gradle.kts versionCode, so this mock is a no-op
         // by default. Bump latestVersionCode above 3 to test the flexible-update dialog, or raise
         // minimumSupportedVersionCode above 3 (or set forceUpdate true) to test the force-update dialog.
+        // Set iconTheme to "DIWALI"/"HOLI"/"CHRISTMAS"/"NEW_YEAR" to test the seasonal app-icon
+        // alias switch (AppIconTheme.fromKey) — null/unrecognized falls back to DEFAULT.
         private const val VERSION_CONFIG = """
             {
               "success": true,
@@ -454,7 +456,8 @@ class MockInterceptor : Interceptor {
                 "minReimbursementPoints": 1000,
                 "latestVersionCode": 3,
                 "minimumSupportedVersionCode": 1,
-                "forceUpdate": false
+                "forceUpdate": false,
+                "iconTheme": null
               },
               "message": null,
               "error": null

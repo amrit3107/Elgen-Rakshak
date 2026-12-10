@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -9,6 +11,13 @@ plugins {
     id("com.google.firebase.firebase-perf")
 }
 
+val localProperties = Properties().apply {
+    val localPropertiesFile = rootProject.file("local.properties")
+    if (localPropertiesFile.exists()) {
+        localPropertiesFile.inputStream().use { load(it) }
+    }
+}
+
 android {
     namespace = "com.elgen.rakshak"
     compileSdk = 36
@@ -17,14 +26,23 @@ android {
         applicationId = "com.elgenrakshak"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.0.0"
+        versionCode = 5
+        versionName = "1.0.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        create("release") {
+            storeFile = file("keystore.jks")
+            storePassword = localProperties.getProperty("keystore.storePassword")
+            keyAlias = localProperties.getProperty("keystore.keyAlias")
+            keyPassword = localProperties.getProperty("keystore.keyPassword")
+        }
     }
 
     buildTypes {
         debug {
-            buildConfigField("String", "BASE_URL", "\"http://15.207.59.196/api/v1/\"")
+            buildConfigField("String", "BASE_URL", "\"https://elgenrakshak.com/api/v1/\"")
             buildConfigField("Boolean", "USE_MOCK_API", "false")
         }
         release {
@@ -34,8 +52,12 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            buildConfigField("String", "BASE_URL", "\"http://15.207.59.196/api/v1/\"")
+            buildConfigField("String", "BASE_URL", "\"https://elgenrakshak.com/api/v1/\"")
             buildConfigField("Boolean", "USE_MOCK_API", "false")
+            signingConfig = signingConfigs.getByName("release")
+            ndk {
+                debugSymbolLevel = "FULL"
+            }
         }
     }
 

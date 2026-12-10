@@ -307,7 +307,7 @@ private fun BannerCard(banner: Banner, isFocused: Boolean, onVideoCompleted: () 
                     onCompleted = onVideoCompleted,
                     modifier = Modifier.fillMaxSize(),
                 )
-            } else if (banner.imageUrl.isNotBlank()) {
+            } else if (!banner.imageUrl.isNullOrBlank()) {
                 AsyncImage(
                     model = banner.imageUrl,
                     contentDescription = banner.title,

@@ -1,14 +1,19 @@
 package com.elgen.rakshak.ui.screens.splash
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.elgen.rakshak.data.local.SessionManager
 import com.elgen.rakshak.data.repository.MainRepository
 import com.elgen.rakshak.data.repository.Result
+import com.elgen.rakshak.util.AppIconManager
+import com.elgen.rakshak.util.AppIconTheme
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -16,6 +21,7 @@ enum class SplashAuthState { LOADING, NOT_LOGGED_IN, PENDING_BANK, ACTIVE }
 
 @HiltViewModel
 class SplashViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val sessionManager: SessionManager,
     private val repository: MainRepository,
 ) : ViewModel() {
@@ -53,7 +59,14 @@ class SplashViewModel @Inject constructor(
                     minimumSupportedVersionCode = result.data.minimumSupportedVersionCode,
                     forceUpdate = result.data.forceUpdate,
                 )
+                applyIconThemeIfChanged(AppIconTheme.fromKey(result.data.iconTheme))
             }
         }
+    }
+
+    private suspend fun applyIconThemeIfChanged(theme: AppIconTheme) {
+        if (sessionManager.appliedIconTheme.first() == theme.name) return
+        AppIconManager.applyTheme(context, theme)
+        sessionManager.saveAppliedIconTheme(theme.name)
     }
 }
